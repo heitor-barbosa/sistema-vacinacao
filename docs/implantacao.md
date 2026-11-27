@@ -69,6 +69,12 @@ docker compose up -d --build
 
 Abra `http://localhost:8080`. A API também responde nesse endereço, em `http://localhost:8080/api/`.
 
+Na primeira execução, crie o Administrador, que cadastra os gestores pela API. O comando pede o CPF, o nome e a senha:
+
+```bash
+docker compose exec backend python manage.py createsuperuser
+```
+
 | Ação | Comando |
 | --- | --- |
 | Ver os logs | `docker compose logs -f` |

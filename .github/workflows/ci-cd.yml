@@ -65,10 +65,10 @@ jobs:
         run: python manage.py makemigrations --check --dry-run --settings=config.test_settings
 
       - name: Testes com SQLite em memória
-        run: python manage.py test usuarios vacinacao --settings=config.test_settings
+        run: python manage.py test usuarios vacinacao contas bot --settings=config.test_settings
 
       - name: Testes com PostgreSQL
-        run: python manage.py test usuarios vacinacao
+        run: python manage.py test usuarios vacinacao contas bot
 
   frontend:
     name: Frontend — testes e build

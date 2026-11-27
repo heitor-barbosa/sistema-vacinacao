@@ -13,6 +13,7 @@ Projeto acadêmico desenvolvido para as disciplinas de Software para Persistênc
 - [Modelo de dados e adequações ao MER](docs/modelo-dados.md)
 - [Planejamento da evolução para o SIGV](docs/planejamento.md)
 - [Estoque de vacinas e regras de agendamento (proposta)](docs/estoque-e-regras-agendamento.md)
+- [Contas de acesso e chatbot do Telegram (proposta)](docs/contas-e-telegram.md)
 - [Implantação e CI/CD](docs/implantacao.md)
 - [Orientações para agentes](AGENTS.md)
 
@@ -73,7 +74,7 @@ sistema-vacinacao/
 
 A API implementa os itens 1 a 6. O professor sugeriu um estoque de vacinas, que recusa o agendamento quando não há a vacina disponível, e uma regra de reaplicação, informada no cadastro de cada vacina: prazo mínimo para tomá-la novamente ou uma única vez na vida. O responsável complementou a proposta com reserva de estoque no agendamento, escolha automática do lote pela validade e lista de espera para vacinas indisponíveis. A proposta é candidata à funcionalidade adicional do Item 7, está [especificada](docs/estoque-e-regras-agendamento.md), aguarda a confirmação das decisões pendentes e ainda não foi implementada.
 
-**Escopo atual:** por decisão do responsável, o desenvolvimento se limita aos itens 1 a 6 e a essa proposta. As demais funcionalidades do SIGV, listadas no [planejamento](docs/planejamento.md), ficam como referência e não serão iniciadas sem nova decisão. O frontend oferece as quatro telas essenciais, com cadastro e listagem na mesma tela, sem login ou edição. Por solicitação do responsável, também há menu lateral e uma página Início com resumo e calendário de prévia dos agendamentos.
+**Escopo atual:** por decisão do responsável, o desenvolvimento se limita aos itens 1 a 6 e a essa proposta. Em 24/11/2026, o responsável incluiu no escopo as contas de acesso (perfis Paciente, Gestor e Administrador), o CPF do paciente e um chatbot do Telegram para consultar, agendar e cancelar agendamentos, que ficará na pasta `telegram-chatbot/`. Essa ampliação está [especificada](docs/contas-e-telegram.md), ainda não foi implementada e não é a funcionalidade do Item 7. As demais funcionalidades do SIGV, listadas no [planejamento](docs/planejamento.md), ficam como referência e não serão iniciadas sem nova decisão. O frontend oferece as quatro telas essenciais, com cadastro e listagem na mesma tela, sem login ou edição. Por solicitação do responsável, também há menu lateral e uma página Início com resumo e calendário de prévia dos agendamentos.
 
 Os detalhes e as regras completas estão no [enunciado](docs/instrucoes-projeto.md).
 
@@ -91,7 +92,7 @@ python manage.py runserver
 Para testar sem criar ou acessar bancos PostgreSQL:
 
 ```bash
-python manage.py test usuarios vacinacao --settings=config.test_settings
+python manage.py test usuarios vacinacao contas bot --settings=config.test_settings
 ```
 
 Os testes usam SQLite em memória. O pipeline de CI executa os mesmos testes também em um PostgreSQL real.

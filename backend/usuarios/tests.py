@@ -9,7 +9,7 @@ from .models import Alergia, Usuario
 class UsuariosAPITests(APITestCase):
     def setUp(self):
         self.dados = {
-            "nome": "Maria", "data_nascimento": "2000-05-20", "sexo": "F",
+            "nome": "Maria", "cpf": "52998224725", "data_nascimento": "2000-05-20", "sexo": "F",
             "logradouro": "Rua A", "numero": 10, "setor": "Centro",
             "cidade": "Goiânia", "uf": "GO",
         }
@@ -45,6 +45,28 @@ class UsuariosAPITests(APITestCase):
                 self.assertEqual(response.status_code, 400)
                 self.assertIn(campo, response.data)
         self.assertFalse(Usuario.objects.exists())
+
+    def test_exige_cpf_valido_e_unico_no_cadastro(self):
+        for valor in [None, "", "5299822472", "529.982.247-25", "52998224724", "11111111111"]:
+            with self.subTest(cpf=valor):
+                response = self.client.post(
+                    "/api/usuarios/", {**self.dados, "cpf": valor}, format="json"
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertIn("cpf", response.data)
+        dados_sem_cpf = {campo: valor for campo, valor in self.dados.items() if campo != "cpf"}
+        self.assertEqual(self.client.post("/api/usuarios/", dados_sem_cpf, format="json").status_code, 400)
+
+        self.assertEqual(self.client.post("/api/usuarios/", self.dados, format="json").status_code, 201)
+        repetido = self.client.post("/api/usuarios/", self.dados, format="json")
+        self.assertEqual(repetido.status_code, 400)
+        self.assertIn("cpf", repetido.data)
+
+    def test_pacientes_antigos_podem_ficar_sem_cpf(self):
+        for nome in ["Ana", "Bia"]:
+            Usuario.objects.create(**{**self.dados, "nome": nome, "cpf": None})
+        response = self.client.get("/api/usuarios/")
+        self.assertEqual([paciente["cpf"] for paciente in response.data], [None, None])
 
     def test_excluir_alergia_remove_apenas_associacao(self):
         response = self.client.post("/api/alergias/", {"nome": "Ovo"}, format="json")

@@ -1,5 +1,7 @@
 from django.db import models
 
+from .validators import validar_cpf
+
 
 class Alergia(models.Model):
     nome = models.CharField(max_length=40)
@@ -30,6 +32,8 @@ class Usuario(models.Model):
     ]
 
     nome = models.CharField(max_length=60)
+    # Opcional no banco porque os pacientes cadastrados antes do CPF não o possuem.
+    cpf = models.CharField(max_length=11, null=True, blank=True, unique=True, validators=[validar_cpf])
     data_nascimento = models.DateField()
     sexo = models.CharField(max_length=1, choices=Sexo.choices)
     logradouro = models.CharField(max_length=60)

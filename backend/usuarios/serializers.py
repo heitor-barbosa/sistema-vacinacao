@@ -16,9 +16,11 @@ class UsuarioSerializer(serializers.ModelSerializer):
     class Meta:
         model = Usuario
         fields = [
-            "id", "nome", "data_nascimento", "sexo", "logradouro", "numero",
+            "id", "nome", "cpf", "data_nascimento", "sexo", "logradouro", "numero",
             "setor", "cidade", "uf", "alergias", "alergias_detalhes",
         ]
+        # Os novos cadastros exigem o CPF, embora o banco o aceite vazio.
+        extra_kwargs = {"cpf": {"required": True, "allow_null": False, "allow_blank": False}}
 
     def validate_data_nascimento(self, value):
         if value > timezone.localdate():

@@ -51,3 +51,13 @@ O MER não possui onde registrar a quantidade disponível de cada vacina, a vali
 - **Novo campo `agendas.lote_id`**, chave estrangeira opcional para `lotes`, preenchida na baixa Realizado. Registra de qual lote saiu a dose aplicada. Usa `RESTRICT`: impede excluir um lote já utilizado, mas permite a exclusão em cascata quando a vacina inteira é excluída. Agendas realizadas antes da funcionalidade ficam com o campo nulo.
 
 A última aplicação de uma vacina, usada na regra de intervalo, é obtida das agendas Realizado e de sua `data_situacao`, sem necessidade de nova tabela de histórico.
+
+## Adequações previstas: contas de acesso e CPF
+
+> **Situação:** implementadas no backend em 24/11/2026; o uso de `telegram_chat_id` pelo bot ainda não foi implementado. Correspondem à ampliação de escopo decidida pelo responsável em 24/11/2026, especificada em [contas-e-telegram.md](contas-e-telegram.md). Não fazem parte do Item 7.
+
+O MER não tem como identificar um paciente fora do sistema nem como controlar quem acessa os dados. O chatbot do Telegram precisa das duas coisas. As adequações abaixo só acrescentam estruturas, e a tabela `usuarios` continua representando os pacientes.
+
+- **Novo campo `usuarios.cpf`:** `char(11)` com apenas dígitos, opcional e único quando preenchido. Identifica o paciente no bot. É opcional no banco porque os pacientes já cadastrados não têm CPF; a API o exige nos novos cadastros.
+- **Nova tabela `contas`** (modelo `Conta`, app `contas`): `cpf`, `nome`, `perfil`, `password`, `last_login`, `is_active`, `telegram_chat_id` e `usuario_id`. Representa o acesso ao sistema, separado do paciente: um gestor tem conta sem ser paciente, e um paciente pode não ter conta. Por isso, a conta não foi acrescentada à tabela `usuarios`. A senha é guardada somente como hash, pelo mecanismo padrão do Django. `usuario_id` é uma chave 1:1 opcional, obrigatória para o perfil Paciente por restrição no banco. `telegram_chat_id` é único, para que um chat pertença a uma só conta.
+- **Tabelas do Django:** a instalação de `django.contrib.auth`, `contenttypes` e `rest_framework.authtoken` cria as tabelas internas desses apps, entre elas a dos tokens de acesso.
