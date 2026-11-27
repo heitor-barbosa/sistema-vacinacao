@@ -159,8 +159,8 @@ Especificação, regras (RC01 a RC12) e decisões em aberto (T01 a T04): [contas
 
 - [x] **A61** Criar o app `contas` com o modelo `Conta` (`AUTH_USER_MODEL`), instalar `django.contrib.auth`, `contenttypes` e `rest_framework.authtoken`, acrescentar `cpf` ao paciente e criar o login por token e o cadastro de gestores pelo Administrador (RC01 a RC05).
 - [x] **A62** Criar os endpoints `/api/bot/...`, protegidos pela chave do bot e pelo chat vinculado, com as permissões por perfil e o cancelamento do esquema (RC06 a RC12).
-- [ ] **A63** Acrescentar o CPF ao cadastro e à listagem da tela Pacientes.
-- [ ] **A64** Criar o bot em `telegram-chatbot/` com `python-telegram-bot`, os comandos da especificação e os modos webhook e polling.
+- [x] **A63** Acrescentar o CPF ao cadastro e à listagem da tela Pacientes.
+- [x] **A64** Criar o bot em `telegram-chatbot/` com `python-telegram-bot`, os comandos da especificação e os modos webhook e polling.
 - [ ] **A65** Acrescentar o bot ao Docker Compose, ao Nginx, ao `.env.example` e ao CI/CD.
 - [ ] **A66** Escrever os testes e atualizar [backend.md](backend.md), [frontend.md](frontend.md), [modelo-dados.md](modelo-dados.md), [implantacao.md](implantacao.md) e o README, com o manual do bot.
 

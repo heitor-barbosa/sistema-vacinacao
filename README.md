@@ -13,7 +13,8 @@ Projeto acadêmico desenvolvido para as disciplinas de Software para Persistênc
 - [Modelo de dados e adequações ao MER](docs/modelo-dados.md)
 - [Planejamento da evolução para o SIGV](docs/planejamento.md)
 - [Estoque de vacinas e regras de agendamento (proposta)](docs/estoque-e-regras-agendamento.md)
-- [Contas de acesso e chatbot do Telegram (proposta)](docs/contas-e-telegram.md)
+- [Contas de acesso e chatbot do Telegram (especificação)](docs/contas-e-telegram.md)
+- [Chatbot do Telegram: instalação e uso](docs/telegram-chatbot.md)
 - [Implantação e CI/CD](docs/implantacao.md)
 - [Orientações para agentes](AGENTS.md)
 
@@ -58,8 +59,9 @@ sistema-vacinacao/
 ├── README.md
 ├── docker-compose.yml        # banco, backend e frontend em containers
 ├── docs/
-├── backend/     # Django + DRF: apps usuarios e vacinacao; Dockerfile da API
-└── frontend/    # React + Vite: Início, Agendas, Pacientes, Vacinas e Alergias; Dockerfile com Nginx
+├── backend/     # Django + DRF: apps usuarios, vacinacao, contas e bot; Dockerfile da API
+├── frontend/    # React + Vite: Início, Agendas, Pacientes, Vacinas e Alergias; Dockerfile com Nginx
+└── telegram-chatbot/  # Bot do Telegram (python-telegram-bot), que usa a API do backend
 ```
 
 ## Funcionalidades da API
@@ -74,7 +76,7 @@ sistema-vacinacao/
 
 A API implementa os itens 1 a 6. O professor sugeriu um estoque de vacinas, que recusa o agendamento quando não há a vacina disponível, e uma regra de reaplicação, informada no cadastro de cada vacina: prazo mínimo para tomá-la novamente ou uma única vez na vida. O responsável complementou a proposta com reserva de estoque no agendamento, escolha automática do lote pela validade e lista de espera para vacinas indisponíveis. A proposta é candidata à funcionalidade adicional do Item 7, está [especificada](docs/estoque-e-regras-agendamento.md), aguarda a confirmação das decisões pendentes e ainda não foi implementada.
 
-**Escopo atual:** por decisão do responsável, o desenvolvimento se limita aos itens 1 a 6 e a essa proposta. Em 24/11/2026, o responsável incluiu no escopo as contas de acesso (perfis Paciente, Gestor e Administrador), o CPF do paciente e um chatbot do Telegram para consultar, agendar e cancelar agendamentos, que ficará na pasta `telegram-chatbot/`. Essa ampliação está [especificada](docs/contas-e-telegram.md), ainda não foi implementada e não é a funcionalidade do Item 7. As demais funcionalidades do SIGV, listadas no [planejamento](docs/planejamento.md), ficam como referência e não serão iniciadas sem nova decisão. O frontend oferece as quatro telas essenciais, com cadastro e listagem na mesma tela, sem login ou edição. Por solicitação do responsável, também há menu lateral e uma página Início com resumo e calendário de prévia dos agendamentos.
+**Escopo atual:** por decisão do responsável, o desenvolvimento se limita aos itens 1 a 6 e a essa proposta. Em 24/11/2026, o responsável incluiu no escopo as contas de acesso (perfis Paciente, Gestor e Administrador), o CPF do paciente e um chatbot do Telegram para consultar, agendar e cancelar agendamentos, na pasta `telegram-chatbot/`. Essa ampliação está [especificada](docs/contas-e-telegram.md) e não é a funcionalidade do Item 7. As contas, o CPF, os endpoints do bot e o próprio bot já foram implementados; falta incluí-lo no Docker Compose e no CI/CD. As demais funcionalidades do SIGV, listadas no [planejamento](docs/planejamento.md), ficam como referência e não serão iniciadas sem nova decisão. O frontend oferece as quatro telas essenciais, com cadastro e listagem na mesma tela, sem login ou edição. Por solicitação do responsável, também há menu lateral e uma página Início com resumo e calendário de prévia dos agendamentos.
 
 Os detalhes e as regras completas estão no [enunciado](docs/instrucoes-projeto.md).
 
@@ -115,6 +117,10 @@ Para verificar o frontend, em `frontend/`:
 npm test
 npm run build
 ```
+
+### Chatbot do Telegram
+
+Com o backend em execução, siga o [manual do bot](docs/telegram-chatbot.md) para criar o bot no @BotFather, configurar o `.env` e executá-lo em `telegram-chatbot/` com `python bot.py`. A mesma `BOT_API_KEY` precisa estar no `backend/.env`.
 
 ### Sistema completo com Docker
 

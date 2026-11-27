@@ -127,6 +127,7 @@ O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas)
 ### Pacientes
 
 - Cadastro com todos os campos exigidos, sexo e UF em seletores e alergias em caixas de seleção opcionais.
+- O CPF é obrigatório no cadastro e pode ser digitado com ou sem pontuação; a tela envia somente os 11 dígitos, e o backend confere os dígitos verificadores e a duplicidade. A listagem e a consulta mostram o CPF formatado, ou "—" para os pacientes cadastrados antes desse campo. O CPF identifica o paciente no bot do Telegram ([contas-e-telegram.md](contas-e-telegram.md)).
 - A consulta apresenta todos os dados cadastrados e os nomes das alergias.
 - **Ver agendamentos** abre a tela Agendas com o filtro `usuario`, sem restringir a data.
 - A exclusão pede confirmação e informa que todas as agendas do paciente também serão removidas.
@@ -161,7 +162,7 @@ npm test
 npm run build
 ```
 
-Os 14 testes de frontend usam Vitest e React Testing Library com respostas controladas da API. Eles verificam os cadastros, zero ou várias alergias, consulta por paciente, criação das doses, baixa, filtros, confirmações, exclusão, calendário, falhas de conexão e mensagens de validação. Não precisam de banco ou backend em execução e não substituem os testes das regras de negócio do Django.
+Os 15 testes de frontend usam Vitest e React Testing Library com respostas controladas da API. Eles verificam os cadastros, o CPF do paciente, zero ou várias alergias, consulta por paciente, criação das doses, baixa, filtros, confirmações, exclusão, calendário, falhas de conexão e mensagens de validação. Não precisam de banco ou backend em execução e não substituem os testes das regras de negócio do Django.
 
 O build gera os arquivos em `frontend/dist/`, ignorados pelo Git. Para inspecionar o build localmente:
 
