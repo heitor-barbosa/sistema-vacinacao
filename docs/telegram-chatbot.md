@@ -78,6 +78,10 @@ Para o primeiro teste:
 2. No bot, use `/cadastrar` e informe o CPF, a data de nascimento e uma senha.
 3. Para testar como gestor, crie um Administrador com `python manage.py createsuperuser`, em `backend/`, e use `/entrar` no bot.
 
+### Com Docker
+
+O bot também roda como o serviço `telegram-bot` do `docker-compose.yml`, no perfil `telegram`, ao lado do banco, do backend e do frontend. A configuração fica no `.env` da raiz, conforme o [guia de implantação](implantacao.md#bot-do-telegram).
+
 ## 5. Comandos
 
 | Comando | O que faz |
@@ -93,7 +97,7 @@ Para o primeiro teste:
 
 O paciente acessa somente os próprios agendamentos. Gestores e administradores informam o CPF do paciente no início de `/agendamentos`, `/agendar` e `/cancelar`.
 
-O bot apaga do chat as mensagens que contêm senha. Datas são digitadas e exibidas como dd/mm/aaaa, e o CPF pode ser digitado com ou sem pontuação. As recusas do backend, como data ou horário no passado, são repassadas ao usuário com a mesma mensagem.
+O bot apaga do chat as mensagens que contêm senha. Datas são digitadas e exibidas como dd/mm/aaaa, e o CPF pode ser digitado com ou sem pontuação. As recusas do backend, como data ou horário no passado, são repassadas ao usuário com a mesma mensagem. Como o Telegram aceita mensagens de até 4096 caracteres, as listas de agendamentos mostram no máximo 20 itens e informam quantos ficaram de fora; a confirmação de agendamento e de cancelamento informa sempre o total de doses.
 
 ## 6. Testes
 

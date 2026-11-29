@@ -1,6 +1,6 @@
 # Contas de acesso e chatbot do Telegram
 
-> **Situação:** em implementação. A etapa 1 (contas e CPF no backend) foi concluída em 24/11/2026, e as etapas 2 (API do bot), 3 (CPF no frontend) e 4 (bot, com manual em [telegram-chatbot.md](telegram-chatbot.md)) em 27/11/2026; as etapas 5 e 6 da [seção 8](#8-etapas-de-implementação) ainda não foram implementadas. As decisões em aberto estão na seção [9](#9-decisões-e-recomendações).
+> **Situação:** em implementação. A etapa 1 (contas e CPF no backend) foi concluída em 24/11/2026, e as etapas 2 (API do bot), 3 (CPF no frontend), 4 (bot, com manual em [telegram-chatbot.md](telegram-chatbot.md)) e 5 (Docker, Nginx e CI/CD) em 27/11/2026; a etapa 6 da [seção 8](#8-etapas-de-implementação) ainda não foram implementadas. As decisões em aberto estão na seção [9](#9-decisões-e-recomendações).
 
 Em 24/11/2026, o responsável pelo projeto ampliou o escopo com um **chatbot do Telegram**, pelo qual os pacientes consultam, agendam e cancelam seus agendamentos. Para que o bot só mostre e altere os dados de quem tem permissão, o sistema passa a ter **contas de acesso** com senha. Essa ampliação não altera o enunciado original nem o Item 7, que continua reservado ao [estoque](estoque-e-regras-agendamento.md).
 

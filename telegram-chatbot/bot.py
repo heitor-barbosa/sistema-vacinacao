@@ -20,7 +20,6 @@ import api
 import config
 from formatacao import (
     esquemas_agendados,
-    formatar_agenda,
     formatar_agendas,
     formatar_cpf,
     formatar_data,
@@ -104,7 +103,9 @@ async def apagar_mensagem_da_senha(update):
 # ---------- Comandos simples ----------
 
 async def ajuda(update, context):
+    context.user_data.clear()
     await responder(update, AJUDA)
+    return FIM
 
 
 async def sair(update, context):
@@ -113,11 +114,19 @@ async def sair(update, context):
     except api.ErroAPI as erro:
         return await tratar_erro(update, erro)
 
+    context.user_data.clear()
     await responder(update, "Você saiu. Use /entrar para acessar novamente.")
+    return FIM
 
 
 async def opcao_expirada(update, context):
     await update.callback_query.answer("Esta opção expirou. Use o comando novamente.")
+
+
+async def mensagem_avulsa(update, context):
+    # Texto fora do esperado, como uma mensagem enquanto o bot aguarda um botão.
+    # Mostra a ajuda sem apagar os dados da conversa em andamento.
+    await responder(update, AJUDA)
 
 
 async def cancelar_operacao(update, context):
@@ -347,6 +356,10 @@ async def confirmar_agendamento(update, context):
         await consulta.edit_message_text("Agendamento não realizado.")
         return FIM
 
+    if "vacina" not in dados:
+        await consulta.edit_message_text("Esta opção expirou. Use /agendar novamente.")
+        return FIM
+
     agendamento = {"vacina": dados["vacina"], "data": dados["data"], "hora": dados["hora"]}
     if dados.get("cpf"):
         agendamento["cpf"] = dados["cpf"]
@@ -357,7 +370,8 @@ async def confirmar_agendamento(update, context):
         await consulta.edit_message_text(f"{erro.mensagem}\nUse /agendar para tentar novamente.")
         return FIM
 
-    await consulta.edit_message_text(formatar_agendas(agendas, "Agendamento realizado! Doses:"))
+    titulo = f"Agendamento realizado! {len(agendas)} dose(s) agendada(s):"
+    await consulta.edit_message_text(formatar_agendas(agendas, titulo))
     return FIM
 
 
@@ -411,29 +425,22 @@ async def confirmar_cancelamento(update, context):
         await consulta.edit_message_text("Nenhum agendamento foi cancelado.")
         return FIM
 
+    if agenda_id is None:
+        await consulta.edit_message_text("Esta opção expirou. Use /cancelar novamente.")
+        return FIM
+
     try:
         agendas = await api.cancelar(update.effective_chat.id, agenda_id)
     except api.ErroAPI as erro:
         await consulta.edit_message_text(f"{erro.mensagem}\nUse /cancelar para tentar novamente.")
         return FIM
 
-    linhas = ["Doses canceladas:", ""]
-    for agenda in agendas:
-        linhas.append(f"• {formatar_agenda(agenda)}")
-    await consulta.edit_message_text("\n".join(linhas))
+    titulo = f"Cancelamento realizado! {len(agendas)} dose(s) cancelada(s):"
+    await consulta.edit_message_text(formatar_agendas(agendas, titulo))
     return FIM
 
 
 # ---------- Montagem da aplicação ----------
-
-def criar_conversa(comando, inicio, etapas):
-    return ConversationHandler(
-        entry_points=[CommandHandler(comando, inicio)],
-        states=etapas,
-        fallbacks=[CommandHandler("cancelar_operacao", cancelar_operacao)],
-        allow_reentry=True,
-    )
-
 
 async def registrar_comandos(aplicacao):
     # Mostra os comandos no menu do Telegram.
@@ -446,39 +453,43 @@ async def registrar_erro(update, context):
 
 def criar_aplicacao(token):
     aplicacao = Application.builder().token(token).post_init(registrar_comandos).build()
-    paciente_cpf = [MessageHandler(TEXTO, receber_cpf_paciente)]
     confirmacao = r"^(confirmar|desistir)$"
 
-    aplicacao.add_handler(criar_conversa("cadastrar", iniciar_cadastro, {
-        CADASTRO_CPF: [MessageHandler(TEXTO, receber_cpf_cadastro)],
-        CADASTRO_NASCIMENTO: [MessageHandler(TEXTO, receber_nascimento)],
-        CADASTRO_SENHA: [MessageHandler(TEXTO, receber_senha_cadastro)],
-    }))
-    aplicacao.add_handler(criar_conversa("entrar", iniciar_entrada, {
-        ENTRAR_CPF: [MessageHandler(TEXTO, receber_cpf_entrada)],
-        ENTRAR_SENHA: [MessageHandler(TEXTO, receber_senha_entrada)],
-    }))
-    aplicacao.add_handler(criar_conversa("agendamentos", iniciar_agendamentos, {
-        PACIENTE_CPF: paciente_cpf,
-    }))
-    aplicacao.add_handler(criar_conversa("agendar", iniciar_agendamento, {
-        PACIENTE_CPF: paciente_cpf,
-        AGENDAR_VACINA: [CallbackQueryHandler(receber_vacina, pattern=r"^vacina:\d+$")],
-        AGENDAR_DATA: [MessageHandler(TEXTO, receber_data)],
-        AGENDAR_HORA: [MessageHandler(TEXTO, receber_hora)],
-        AGENDAR_CONFIRMACAO: [CallbackQueryHandler(confirmar_agendamento, pattern=confirmacao)],
-    }))
-    aplicacao.add_handler(criar_conversa("cancelar", iniciar_cancelamento, {
-        PACIENTE_CPF: paciente_cpf,
-        CANCELAR_ESQUEMA: [CallbackQueryHandler(receber_esquema, pattern=r"^esquema:\d+$")],
-        CANCELAR_CONFIRMACAO: [CallbackQueryHandler(confirmar_cancelamento, pattern=confirmacao)],
-    }))
+    # Uma única conversa para todo o bot: qualquer comando encerra o fluxo em andamento
+    # e começa outro. Assim, uma conversa deixada pela metade não captura as mensagens seguintes.
+    conversa = ConversationHandler(
+        entry_points=[
+            CommandHandler("cadastrar", iniciar_cadastro),
+            CommandHandler("entrar", iniciar_entrada),
+            CommandHandler("agendamentos", iniciar_agendamentos),
+            CommandHandler("agendar", iniciar_agendamento),
+            CommandHandler("cancelar", iniciar_cancelamento),
+            CommandHandler(["start", "ajuda"], ajuda),
+            CommandHandler("sair", sair),
+            CommandHandler("cancelar_operacao", cancelar_operacao),
+        ],
+        states={
+            CADASTRO_CPF: [MessageHandler(TEXTO, receber_cpf_cadastro)],
+            CADASTRO_NASCIMENTO: [MessageHandler(TEXTO, receber_nascimento)],
+            CADASTRO_SENHA: [MessageHandler(TEXTO, receber_senha_cadastro)],
+            ENTRAR_CPF: [MessageHandler(TEXTO, receber_cpf_entrada)],
+            ENTRAR_SENHA: [MessageHandler(TEXTO, receber_senha_entrada)],
+            PACIENTE_CPF: [MessageHandler(TEXTO, receber_cpf_paciente)],
+            AGENDAR_VACINA: [CallbackQueryHandler(receber_vacina, pattern=r"^vacina:\d+$")],
+            AGENDAR_DATA: [MessageHandler(TEXTO, receber_data)],
+            AGENDAR_HORA: [MessageHandler(TEXTO, receber_hora)],
+            AGENDAR_CONFIRMACAO: [CallbackQueryHandler(confirmar_agendamento, pattern=confirmacao)],
+            CANCELAR_ESQUEMA: [CallbackQueryHandler(receber_esquema, pattern=r"^esquema:\d+$")],
+            CANCELAR_CONFIRMACAO: [CallbackQueryHandler(confirmar_cancelamento, pattern=confirmacao)],
+        },
+        fallbacks=[],
+        allow_reentry=True,
+    )
+    aplicacao.add_handler(conversa)
 
-    aplicacao.add_handler(CommandHandler(["start", "ajuda"], ajuda))
-    aplicacao.add_handler(CommandHandler("sair", sair))
-    aplicacao.add_handler(CommandHandler("cancelar_operacao", cancelar_operacao))
+    # Fora de uma conversa: botões antigos e textos soltos.
     aplicacao.add_handler(CallbackQueryHandler(opcao_expirada))
-    aplicacao.add_handler(MessageHandler(TEXTO, ajuda))
+    aplicacao.add_handler(MessageHandler(TEXTO, mensagem_avulsa))
     aplicacao.add_error_handler(registrar_erro)
     return aplicacao
 

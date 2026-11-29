@@ -8,18 +8,26 @@ O sistema será hospedado depois de pronto. A hospedagem ainda não foi escolhid
 Navegador ──► frontend (Nginx) ──── /api/... ────► backend (Gunicorn + Django) ──► PostgreSQL
               • arquivos do React                   • API REST
               • encaminha /api ao backend           • aplica as migrations ao iniciar
+              • encaminha /telegram/ ao bot                     ▲
+                        │                                       │ /api/bot/...
+                        ▼                                       │
+Telegram ◄──────► telegram-bot (opcional) ──────────────────────┘
+          polling: o bot busca as mensagens no Telegram
+          webhook: o Telegram envia as mensagens por HTTPS a /telegram/webhook
 ```
 
 - **Frontend:** o build do React é servido pelo Nginx, que também encaminha as requisições `/api/...` para o backend. O navegador acessa um único endereço, sem necessidade de CORS.
 - **Backend:** a API Django é executada pelo Gunicorn. A cada inicialização, o container aplica as migrations pendentes antes de atender às requisições.
 - **Banco:** PostgreSQL, em container (docker-compose) ou oferecido pela hospedagem.
+- **Bot do Telegram (opcional):** container separado, que só se comunica com a API. No docker-compose, fica no perfil `telegram` e só é iniciado quando ativado no `.env` ([seção 3](#bot-do-telegram)). O uso está no [manual do bot](telegram-chatbot.md).
 
 | Arquivo | Função |
 | --- | --- |
 | [backend/Dockerfile](../backend/Dockerfile) | Imagem da API: Python 3.12, dependências do `requirements.txt` e Gunicorn. |
 | [frontend/Dockerfile](../frontend/Dockerfile) | Imagem do frontend: build com Node 24 e publicação com Nginx. |
-| [frontend/nginx.conf.template](../frontend/nginx.conf.template) | Configuração do Nginx, com a porta e o endereço do backend vindos de variáveis de ambiente. |
-| [docker-compose.yml](../docker-compose.yml) | Sobe banco, backend e frontend juntos. |
+| [frontend/nginx.conf.template](../frontend/nginx.conf.template) | Configuração do Nginx, com a porta e os endereços do backend e do bot vindos de variáveis de ambiente. |
+| [telegram-chatbot/Dockerfile](../telegram-chatbot/Dockerfile) | Imagem do bot: Python 3.12 e dependências do `requirements.txt`. |
+| [docker-compose.yml](../docker-compose.yml) | Sobe banco, backend, frontend e, opcionalmente, o bot juntos. |
 | [.env.example](../.env.example) | Variáveis do docker-compose. |
 | [.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.yml) | Pipeline de CI/CD. |
 
@@ -29,7 +37,7 @@ O pipeline fica em [.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.yml)
 
 | Evento | O que é executado |
 | --- | --- |
-| Pull request para `main` ou `develop` | Testes do backend e do frontend, build do frontend e construção das imagens Docker, sem publicá-las. |
+| Pull request para `main` ou `develop` | Testes do backend, do frontend e do bot, build do frontend e construção das imagens Docker, sem publicá-las. |
 | Push na `develop` | O mesmo que no pull request. |
 | Push na `main` (merge de PR) | Tudo o que é executado no pull request, mais a publicação das imagens no GitHub Container Registry (GHCR) e o job de deploy. |
 | Manual (aba Actions, **Run workflow**) | O mesmo que no evento correspondente à branch escolhida. |
@@ -38,12 +46,13 @@ Jobs:
 
 1. **Backend — testes:** instala as dependências e executa `pip check`, `manage.py check`, a verificação de migrations pendentes, os testes com SQLite em memória e os mesmos testes em um **PostgreSQL real**, criado pelo próprio GitHub Actions. Assim, a integração com o PostgreSQL passa a ser conferida a cada mudança.
 2. **Frontend — testes e build:** `npm ci`, `npm test` e `npm run build`.
-3. **Imagem Docker:** constrói as imagens do backend e do frontend. Na `main`, publica-as como `ghcr.io/heitor-barbosa/sistema-vacinacao-backend` e `ghcr.io/heitor-barbosa/sistema-vacinacao-frontend`, com as tags `latest` e `sha-<commit>`.
-4. **Deploy:** somente na `main`. Chama as URLs de deploy cadastradas nos segredos `DEPLOY_HOOK_BACKEND` e `DEPLOY_HOOK_FRONTEND`. Enquanto elas não existirem, o job termina com sucesso e apenas avisa que a hospedagem ainda não foi configurada.
+3. **Bot do Telegram — testes:** instala as dependências e executa `pip check` e os testes do bot, que não acessam o Telegram nem a API.
+4. **Imagem Docker:** constrói as imagens do backend, do frontend e do bot. Na `main`, publica-as como `ghcr.io/heitor-barbosa/sistema-vacinacao-backend`, `ghcr.io/heitor-barbosa/sistema-vacinacao-frontend` e `ghcr.io/heitor-barbosa/sistema-vacinacao-telegram-chatbot`, com as tags `latest` e `sha-<commit>`.
+5. **Deploy:** somente na `main`. Chama as URLs de deploy cadastradas nos segredos `DEPLOY_HOOK_BACKEND`, `DEPLOY_HOOK_FRONTEND` e `DEPLOY_HOOK_BOT`, todos opcionais. Enquanto elas não existirem, o job termina com sucesso e apenas avisa que a hospedagem ainda não foi configurada.
 
 Se os testes falharem, as imagens não são construídas e nada é implantado.
 
-**Recomendação para o repositório:** em *Settings → Branches*, proteger `main` e `develop`, exigindo pull request e a aprovação dos jobs *Backend — testes* e *Frontend — testes e build* antes do merge. Essa configuração é feita pelo dono do repositório no GitHub.
+**Recomendação para o repositório:** em *Settings → Branches*, proteger `main` e `develop`, exigindo pull request e a aprovação dos jobs *Backend — testes*, *Frontend — testes e build* e *Bot do Telegram — testes* antes do merge. Essa configuração é feita pelo dono do repositório no GitHub.
 
 ## 3. Executar o sistema completo com Docker
 
@@ -82,6 +91,29 @@ docker compose exec backend python manage.py createsuperuser
 | Parar e apagar os dados do banco | `docker compose down -v` |
 | Atualizar depois de mudar o código | `docker compose up -d --build` |
 
+### Bot do Telegram
+
+O bot é opcional e não é iniciado por padrão. Para iniciá-lo junto com o sistema, preencha no `.env`:
+
+```env
+COMPOSE_PROFILES=telegram
+TELEGRAM_BOT_TOKEN=<token do @BotFather>
+BOT_API_KEY=<chave gerada>
+TELEGRAM_MODO=polling
+```
+
+Depois, execute novamente `docker compose up -d --build`. O compose entrega a mesma `BOT_API_KEY` ao backend e ao bot. Para acompanhar o bot: `docker compose logs -f telegram-bot`.
+
+No modo `polling`, o bot funciona inclusive no computador local. O modo `webhook` só funciona com o sistema publicado em um domínio com HTTPS. Nesse caso, defina:
+
+```env
+TELEGRAM_MODO=webhook
+TELEGRAM_WEBHOOK_URL=https://<seu-domínio>/telegram/webhook
+TELEGRAM_WEBHOOK_SECRET=<segredo gerado>
+```
+
+O Telegram envia as mensagens para esse endereço, e o Nginx do frontend as encaminha ao container do bot, que confere o segredo. O Nginx localiza o bot a cada requisição: sem o bot em execução, o sistema continua funcionando e apenas `/telegram/` responde com erro 502.
+
 Os dados do PostgreSQL ficam no volume `dados-postgres` e são preservados entre reinicializações. O `.env` da raiz é usado apenas pelo docker-compose; o desenvolvimento sem Docker continua usando `backend/.env` e `frontend/.env`, conforme os manuais do [backend](backend.md) e do [frontend](frontend.md).
 
 ## 4. Variáveis de ambiente
@@ -98,6 +130,7 @@ Os dados do PostgreSQL ficam no volume `dados-postgres` e são preservados entre
 | `CORS_ALLOWED_ORIGINS` | Necessária somente se o frontend acessar a API por outro domínio (ver [seção 5](#frontend-como-site-estático)). |
 | `PORT` | Porta do Gunicorn. Padrão `8000`. Muitas hospedagens a definem automaticamente. |
 | `GUNICORN_WORKERS` | Quantidade de processos. Padrão `2`. |
+| `BOT_API_KEY` | Chave compartilhada com o bot. Vazia, os endpoints `/api/bot/` recusam todas as requisições. |
 
 **Container do frontend:**
 
@@ -105,18 +138,21 @@ Os dados do PostgreSQL ficam no volume `dados-postgres` e são preservados entre
 | --- | --- |
 | `API_UPSTREAM` | Endereço do backend, sem barra final. Padrão `http://backend:8000`; em uma hospedagem, por exemplo `https://api.exemplo.com`. |
 | `PORT` | Porta do Nginx. Padrão `80`. |
+| `BOT_UPSTREAM` | Endereço do bot, sem barra final, usado somente no modo webhook. Padrão `http://telegram-bot:8080`. |
 | `VITE_API_URL` | Argumento de **build**, não de execução. Padrão `/api`, que usa o encaminhamento do Nginx. |
+
+**Container do bot:** as variáveis estão no [manual do bot](telegram-chatbot.md#3-configuração). No docker-compose, `API_URL` já aponta para `http://backend:8000/api` e a porta do webhook é `8080`.
 
 ## 5. Deploy quando a hospedagem for escolhida
 
-Qualquer hospedagem escolhida precisa oferecer um PostgreSQL e executar os dois containers. Há dois caminhos preparados.
+Qualquer hospedagem escolhida precisa oferecer um PostgreSQL e executar os containers do backend e do frontend, além do bot, se ele for usado. Há dois caminhos preparados.
 
 ### Opção A — servidor com Docker
 
 Para uma VPS, uma máquina da instituição ou outro servidor com Docker:
 
 1. Instalar o Docker e copiar para o servidor o `docker-compose.yml` e um `.env` preenchido a partir do `.env.example`.
-2. No `.env`, definir `BACKEND_IMAGE` e `FRONTEND_IMAGE` com as imagens publicadas no GHCR e acrescentar o domínio do servidor a `DJANGO_ALLOWED_HOSTS`.
+2. No `.env`, definir `BACKEND_IMAGE` e `FRONTEND_IMAGE` (e `BOT_IMAGE`, se usar o bot) com as imagens publicadas no GHCR e acrescentar o domínio do servidor a `DJANGO_ALLOWED_HOSTS`.
 3. Se as imagens forem privadas, executar `docker login ghcr.io` com um token do GitHub com permissão `read:packages`.
 4. Executar `docker compose pull` e `docker compose up -d --no-build`.
 5. Para atualizar depois de um novo merge na `main`, repetir o passo 4. Esse passo pode ser automatizado por uma ferramenta de webhook no servidor, cadastrada em `DEPLOY_HOOK_BACKEND`.
@@ -130,7 +166,8 @@ Para plataformas que executam imagens Docker e oferecem uma URL de deploy (*depl
 1. Criar o PostgreSQL na plataforma.
 2. Criar o serviço do backend a partir da imagem `ghcr.io/heitor-barbosa/sistema-vacinacao-backend:latest`, com as variáveis da [seção 4](#4-variáveis-de-ambiente). `DJANGO_ALLOWED_HOSTS` deve conter o domínio público do backend.
 3. Criar o serviço do frontend a partir da imagem `ghcr.io/heitor-barbosa/sistema-vacinacao-frontend:latest`, com `API_UPSTREAM` apontando para o endereço público do backend.
-4. No GitHub, em *Settings → Environments → producao*, cadastrar as URLs de deploy da plataforma nos segredos `DEPLOY_HOOK_BACKEND` e `DEPLOY_HOOK_FRONTEND`.
+4. Se usar o bot, criar o serviço a partir da imagem `ghcr.io/heitor-barbosa/sistema-vacinacao-telegram-chatbot:latest`, com `API_URL` apontando para o endereço público da API e as demais variáveis do [manual do bot](telegram-chatbot.md#3-configuração). No modo webhook, `TELEGRAM_WEBHOOK_URL` pode usar o domínio público do próprio serviço do bot ou o do frontend, com `BOT_UPSTREAM` apontando para o bot.
+5. No GitHub, em *Settings → Environments → producao*, cadastrar as URLs de deploy da plataforma nos segredos `DEPLOY_HOOK_BACKEND`, `DEPLOY_HOOK_FRONTEND` e, se houver bot, `DEPLOY_HOOK_BOT`.
 
 A partir daí, cada merge na `main` testa, publica as imagens e atualiza o sistema hospedado.
 
@@ -148,7 +185,8 @@ Pacotes publicados no GHCR começam **privados**. Para que a hospedagem baixe as
 - [ ] Proteger as branches `main` e `develop` no GitHub.
 - [ ] Criar o PostgreSQL e configurar as variáveis dos containers.
 - [ ] Tornar as imagens acessíveis à hospedagem.
-- [ ] Cadastrar `DEPLOY_HOOK_BACKEND` e `DEPLOY_HOOK_FRONTEND` no ambiente `producao`.
+- [ ] Cadastrar `DEPLOY_HOOK_BACKEND` e `DEPLOY_HOOK_FRONTEND` (e `DEPLOY_HOOK_BOT`, se usar o bot) no ambiente `producao`.
+- [ ] Se usar o bot: configurar o token, a `BOT_API_KEY` e o modo webhook com o domínio público, e enviar `/start` ao bot.
 - [ ] Fazer um merge na `main` e conferir o job **Deploy**.
 - [ ] Verificar no endereço público: a tela Início carrega e `/api/vacinas/` responde.
 - [ ] Registrar o endereço público no README e nos entregáveis.

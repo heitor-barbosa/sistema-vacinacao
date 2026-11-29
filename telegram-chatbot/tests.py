@@ -53,6 +53,14 @@ class FormatacaoTests(unittest.TestCase):
         self.assertIn("dose 2", texto)
         self.assertEqual(formatar_agendas([], "Título"), "Nenhum agendamento encontrado.")
 
+    def test_limita_listas_longas_ao_tamanho_aceito_pelo_telegram(self):
+        # Uma vacina de 120 doses gerava uma mensagem maior que o limite de 4096 caracteres.
+        agendas = [agenda(indice, 1, dose=indice) for indice in range(1, 121)]
+        texto = formatar_agendas(agendas, "Agendamento realizado!")
+        self.assertLess(len(texto), 4096)
+        self.assertEqual(texto.count("•"), 20)
+        self.assertTrue(texto.endswith("… e mais 100 agendamento(s)."))
+
     def test_agrupa_as_doses_agendadas_por_vacina(self):
         agendas = [
             agenda(1, 1, "Realizado"), agenda(2, 1), agenda(3, 1, dose=3),
@@ -125,13 +133,17 @@ class APITests(unittest.IsolatedAsyncioTestCase):
 
 
 class AplicacaoTests(unittest.TestCase):
-    def test_monta_os_comandos_do_bot(self):
+    def test_todos_os_comandos_ficam_em_uma_unica_conversa(self):
+        # Com uma conversa por comando, um fluxo deixado pela metade capturava
+        # as mensagens do fluxo seguinte (por exemplo, a data tratada como CPF).
         aplicacao = bot.criar_aplicacao("123456:token-de-teste")
+        conversas = [h for h in aplicacao.handlers[0] if isinstance(h, bot.ConversationHandler)]
+        self.assertEqual(len(conversas), 1)
+        self.assertTrue(conversas[0].allow_reentry)
+
         comandos = set()
-        for handler in aplicacao.handlers[0]:
-            entradas = getattr(handler, "entry_points", [handler])
-            for entrada in entradas:
-                comandos.update(getattr(entrada, "commands", []))
+        for entrada in conversas[0].entry_points:
+            comandos.update(entrada.commands)
 
         esperados = {"start", "ajuda", "cadastrar", "entrar", "sair", "agendamentos", "agendar", "cancelar", "cancelar_operacao"}
         self.assertEqual(comandos, esperados)

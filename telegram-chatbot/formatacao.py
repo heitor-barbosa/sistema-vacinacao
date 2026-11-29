@@ -3,6 +3,8 @@
 import re
 from datetime import datetime
 
+LIMITE_DE_AGENDAS = 20
+
 
 def limpar_cpf(texto):
     # Aceita o CPF com ou sem pontuação; devolve None se não tiver 11 dígitos.
@@ -48,9 +50,14 @@ def formatar_agendas(agendas, titulo):
     if not agendas:
         return "Nenhum agendamento encontrado."
 
+    # O Telegram recusa mensagens com mais de 4096 caracteres; por isso, a lista é limitada.
     linhas = [titulo, ""]
-    for agenda in agendas:
+    for agenda in agendas[:LIMITE_DE_AGENDAS]:
         linhas.append(f"• {formatar_agenda(agenda)}")
+
+    restantes = len(agendas) - LIMITE_DE_AGENDAS
+    if restantes > 0:
+        linhas.append(f"… e mais {restantes} agendamento(s).")
     return "\n".join(linhas)
 
 

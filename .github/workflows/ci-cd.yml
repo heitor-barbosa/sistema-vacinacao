@@ -94,16 +94,41 @@ jobs:
       - name: Build
         run: npm run build
 
+  telegram-chatbot:
+    name: Bot do Telegram — testes
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: telegram-chatbot
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: telegram-chatbot/requirements.txt
+
+      - name: Instalar dependências
+        run: python -m pip install -r requirements.txt
+
+      - name: Verificar dependências
+        run: python -m pip check
+
+      # Os testes não acessam o Telegram nem a API.
+      - name: Testes
+        run: python -m unittest tests
+
   imagens:
     name: Imagem Docker — ${{ matrix.servico }}
-    needs: [backend, frontend]
+    needs: [backend, frontend, telegram-chatbot]
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     strategy:
       matrix:
-        servico: [backend, frontend]
+        servico: [backend, frontend, telegram-chatbot]
     env:
       # As imagens só são publicadas em pushes na main; nos demais casos, apenas são construídas.
       PUBLICAR: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -150,9 +175,10 @@ jobs:
         env:
           DEPLOY_HOOK_BACKEND: ${{ secrets.DEPLOY_HOOK_BACKEND }}
           DEPLOY_HOOK_FRONTEND: ${{ secrets.DEPLOY_HOOK_FRONTEND }}
+          DEPLOY_HOOK_BOT: ${{ secrets.DEPLOY_HOOK_BOT }}
         run: |
-          if [ -z "$DEPLOY_HOOK_BACKEND" ] && [ -z "$DEPLOY_HOOK_FRONTEND" ]; then
-            echo "::notice::Hospedagem ainda não configurada. As imagens foram publicadas no GHCR; cadastre os segredos DEPLOY_HOOK_BACKEND e DEPLOY_HOOK_FRONTEND no ambiente 'producao' para ativar o deploy."
+          if [ -z "$DEPLOY_HOOK_BACKEND" ] && [ -z "$DEPLOY_HOOK_FRONTEND" ] && [ -z "$DEPLOY_HOOK_BOT" ]; then
+            echo "::notice::Hospedagem ainda não configurada. As imagens foram publicadas no GHCR; cadastre os segredos DEPLOY_HOOK_BACKEND, DEPLOY_HOOK_FRONTEND e, se usar o bot, DEPLOY_HOOK_BOT no ambiente 'producao' para ativar o deploy."
             exit 0
           fi
           if [ -n "$DEPLOY_HOOK_BACKEND" ]; then
@@ -162,4 +188,8 @@ jobs:
           if [ -n "$DEPLOY_HOOK_FRONTEND" ]; then
             curl --fail --silent --show-error -X POST "$DEPLOY_HOOK_FRONTEND" > /dev/null
             echo "Deploy do frontend acionado."
+          fi
+          if [ -n "$DEPLOY_HOOK_BOT" ]; then
+            curl --fail --silent --show-error -X POST "$DEPLOY_HOOK_BOT" > /dev/null
+            echo "Deploy do bot acionado."
           fi
