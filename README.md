@@ -14,6 +14,7 @@ Projeto acadêmico desenvolvido para as disciplinas de Software para Persistênc
 - [Planejamento da evolução para o SIGV](docs/planejamento.md)
 - [Estoque de vacinas e regras de agendamento (proposta)](docs/estoque-e-regras-agendamento.md)
 - [Implantação e CI/CD](docs/implantacao.md)
+- [Leitura de código e dívida técnica](docs/leitura-codigo-divida-tecnica.md)
 - [Orientações para agentes](AGENTS.md)
 
 ## Tecnologias escolhidas
