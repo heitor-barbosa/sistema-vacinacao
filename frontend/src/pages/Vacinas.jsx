@@ -120,6 +120,7 @@ export default function Vacinas() {
         <Detalhes titulo="Dados da vacina" dados={{
           ID: detalhes.id, Título: detalhes.titulo, Descrição: detalhes.descricao,
           Doses: detalhes.doses, Periodicidade: PERIODICIDADES[detalhes.periodicidade], Intervalo: detalhes.intervalo,
+          'Estoque disponível': `${detalhes.estoque_disponivel} dose(s)`,
         }} />
       </>
     );
@@ -140,17 +141,18 @@ export default function Vacinas() {
       {!carregando && <div className="tabela-container">
         <table>
           <caption>Vacinas cadastradas</caption>
-          <thead><tr><th scope="col">Título</th><th scope="col">Doses</th><th scope="col">Periodicidade</th><th scope="col">Intervalo</th><th scope="col">Ações</th></tr></thead>
+          <thead><tr><th scope="col">Título</th><th scope="col">Doses</th><th scope="col">Periodicidade</th><th scope="col">Intervalo</th><th scope="col">Disponível</th><th scope="col">Ações</th></tr></thead>
           <tbody>
             {vacinas.map((vacina) => <tr key={vacina.id}>
               <td>{vacina.titulo}</td><td>{vacina.doses}</td>
               <td>{PERIODICIDADES[vacina.periodicidade] || '—'}</td><td>{vacina.intervalo ?? '—'}</td>
+              <td>{vacina.estoque_disponivel}</td>
               <td><div className="acoes">
                 <button onClick={() => abrirTela({ vacina })}>Consultar</button>
                 <button className="perigo" onClick={() => setExclusao(vacina)} disabled={ocupado}>Excluir</button>
               </div></td>
             </tr>)}
-            {!vacinas.length && <tr><td colSpan={5} className="vazio">Nenhuma vacina cadastrada.</td></tr>}
+            {!vacinas.length && <tr><td colSpan={6} className="vazio">Nenhuma vacina cadastrada.</td></tr>}
           </tbody>
         </table>
       </div>}

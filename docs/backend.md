@@ -2,7 +2,7 @@
 
 ## Escopo desta etapa
 
-API dos itens 1 a 6 do [enunciado](instrucoes-projeto.md). O frontend React está descrito no [manual do frontend](frontend.md). Do estoque de vacinas, candidato à funcionalidade adicional do Item 7 e [especificado](estoque-e-regras-agendamento.md), já estão disponíveis o cadastro de lotes e a reserva de estoque no agendamento; o consumo na baixa ainda não foi implementado.
+API dos itens 1 a 6 do [enunciado](instrucoes-projeto.md). O frontend React está descrito no [manual do frontend](frontend.md). Do estoque de vacinas, candidato à funcionalidade adicional do Item 7 e [especificado](estoque-e-regras-agendamento.md), já estão disponíveis o cadastro de lotes, a reserva de estoque no agendamento e o consumo do lote na baixa Realizado.
 
 Há dois apps de domínio: `usuarios` (pacientes e alergias) e `vacinacao` (vacinas, lotes e agendas). Os usuários são pacientes, sem contas de acesso ou autenticação nesta etapa. Não há Django Admin.
 
@@ -90,7 +90,7 @@ python -m pip check
 
 Os testes usam exclusivamente SQLite em memória. O Django aplica as migrations nesse banco temporário e o descarta ao terminar. Esses comandos não conectam ao PostgreSQL do `.env` nem criam bancos nele. Não use `config.test_settings` para executar a aplicação real.
 
-A suíte cobre cadastros, alergias dos pacientes, geração das doses em todas as periodicidades, fins de mês, anos bissextos, rollback em falha, filtros, ordenação do dia, baixa e exclusões em cascata. Para os lotes, cobre cadastro, ordenação, filtro, restrições de quantidade e de número único, classificação da validade e a recusa de exclusão de lote utilizado. Para a reserva no agendamento, cobre a reserva de todas as doses sem alterar os lotes, a recusa sem agendas parciais, a validade na data da primeira dose, a liberação da reserva ao cancelar ou excluir e os campos de estoque das vacinas.
+A suíte cobre cadastros, alergias dos pacientes, geração das doses em todas as periodicidades, fins de mês, anos bissextos, rollback em falha, filtros, ordenação do dia, baixa e exclusões em cascata. Para os lotes, cobre cadastro, ordenação, filtro, restrições de quantidade e de número único, classificação da validade e a recusa de exclusão de lote utilizado. Para a reserva no agendamento, cobre a reserva de todas as doses sem alterar os lotes, a recusa sem agendas parciais, a validade na data da primeira dose, a liberação da reserva ao cancelar ou excluir e os campos de estoque das vacinas. Para o consumo na baixa, cobre a escolha do lote válido que vence primeiro, ignorando vencidos e zerados, a recusa sem lote válido, a baixa Cancelado sem alterar os lotes, a recusa de nova baixa sem novo desconto, a exclusão de agenda realizada sem devolver a dose e o lote nas consultas de agenda.
 
 O pipeline de CI executa, além desses comandos, a mesma suíte em um PostgreSQL real (`python manage.py test usuarios vacinacao`, sem `--settings`). O teste de agendamentos simultâneos só roda nessa execução, porque o SQLite não tem bloqueio de linhas; no SQLite ele aparece como ignorado (`skipped`). Em 17/11/2026, ela foi executada com sucesso em PostgreSQL 16 dentro do container da API.
 
@@ -245,7 +245,10 @@ O POST retorna uma **lista** com todas as agendas criadas, mesmo que a vacina te
     "dose": 1,
     "situacao": "Agendado",
     "data_situacao": null,
-    "observacoes": "Observação opcional"
+    "observacoes": "Observação opcional",
+    "lote": null,
+    "lote_numero": null,
+    "lote_validade": null
   },
   {
     "id": 2,
@@ -258,7 +261,10 @@ O POST retorna uma **lista** com todas as agendas criadas, mesmo que a vacina te
     "dose": 2,
     "situacao": "Agendado",
     "data_situacao": null,
-    "observacoes": "Observação opcional"
+    "observacoes": "Observação opcional",
+    "lote": null,
+    "lote_numero": null,
+    "lote_validade": null
   },
   {
     "id": 3,
@@ -271,12 +277,15 @@ O POST retorna uma **lista** com todas as agendas criadas, mesmo que a vacina te
     "dose": 3,
     "situacao": "Agendado",
     "data_situacao": null,
-    "observacoes": "Observação opcional"
+    "observacoes": "Observação opcional",
+    "lote": null,
+    "lote_numero": null,
+    "lote_validade": null
   }
 ]
 ```
 
-`dose`, `situacao` e `data_situacao` são controlados pelo backend; valores enviados nesses campos na criação são ignorados. Cada agenda começa em `Agendado`, com `data_situacao` nula. Hora e observações são copiadas para todas as doses.
+`dose`, `situacao`, `data_situacao` e `lote` são controlados pelo backend; valores enviados nesses campos na criação são ignorados. `lote`, `lote_numero` e `lote_validade` ficam nulos até a baixa Realizado. Cada agenda começa em `Agendado`, com `data_situacao` nula. Hora e observações são copiadas para todas as doses.
 
 O cálculo usa a data inicial para cada dose. Por exemplo, 31 de janeiro + um mês usa o último dia de fevereiro; + dois meses resulta em 31 de março. As doses são criadas em transação: se uma falhar, nenhuma é mantida.
 
@@ -321,7 +330,21 @@ Ou:
 {"situacao": "Cancelado"}
 ```
 
-O backend define `data_situacao` como a data atual em `America/Sao_Paulo`, independentemente da data agendada e de qualquer data enviada pelo cliente. A resposta contém a agenda atualizada. Uma nova baixa substitui a situação e registra a data dessa nova operação; não há retorno para Agendado por esse endpoint.
+O backend define `data_situacao` como a data atual em `America/Sao_Paulo`, independentemente da data agendada e de qualquer data enviada pelo cliente. A resposta contém a agenda atualizada. Não há retorno para Agendado por esse endpoint.
+
+Somente agendas com situação `Agendado` recebem baixa. Uma nova baixa em agenda já Realizada ou Cancelada retorna 400, para que a mesma aplicação não desconte o estoque duas vezes (decisão do responsável em 30/11/2026):
+
+```json
+{"detail": "Somente agendas com situação Agendado podem receber baixa."}
+```
+
+**Consumo do lote** ([especificação](estoque-e-regras-agendamento.md), RN06, D18 e D19): na baixa `Realizado`, o sistema escolhe o lote da vacina válido na data atual, com quantidade maior que zero, que vence primeiro. Ele desconta uma unidade desse lote e o registra na agenda, na mesma transação da baixa. A resposta informa `lote`, `lote_numero` e `lote_validade`. A reserva da agenda vira consumo, então o estoque disponível da vacina não muda. Sem lote válido com quantidade, a baixa é recusada com 400 e a agenda continua `Agendado`:
+
+```json
+{"detail": "Não há lote válido da vacina Vacina de exemplo em estoque. A aplicação não foi registrada."}
+```
+
+A agenda e os lotes ficam bloqueados (`select_for_update`) até o fim da transação, para que baixas simultâneas não descontem a mesma dose. A baixa `Cancelado` não altera os lotes e libera a reserva. Excluir uma agenda realizada não devolve a unidade ao lote, pois a vacina já foi aplicada (RN07).
 
 ## Decisões sobre o modelo
 

@@ -1,7 +1,7 @@
 import Confirmacao from '../components/Confirmacao.jsx';
 import { useEffect, useState } from 'react';
 import { requisicao } from '../api.js';
-import { dataHoje, formatarData, PERIODICIDADES } from '../utils.js';
+import { dataHoje, formatarData, mensagemDaBaixa, PERIODICIDADES, textoDoLote } from '../utils.js';
 import Detalhes from '../components/Detalhes.jsx';
 import Mensagens from '../components/Mensagens.jsx';
 
@@ -77,10 +77,10 @@ export default function Agendas({ usuarioInicial, dataInicial }) {
     setSucesso('');
     setOcupado(true);
     try {
-      await requisicao(`/agendas/${agenda.id}/baixa/`, { method: 'POST', dados: { situacao } });
+      const atualizada = await requisicao(`/agendas/${agenda.id}/baixa/`, { method: 'POST', dados: { situacao } });
       if (detalhes?.id === agenda.id) setDetalhes(null);
       setAcao(null);
-      setSucesso(`Agenda marcada como ${situacao}.`);
+      setSucesso(mensagemDaBaixa(atualizada));
       setAtualizacao((valor) => valor + 1);
     } catch (e) {
       setAcao(null);
@@ -139,6 +139,10 @@ export default function Agendas({ usuarioInicial, dataInicial }) {
             {vacinaSelecionada && <p className="campo-inteiro ajuda">
               Doses: {vacinaSelecionada.doses}.
               {vacinaSelecionada.doses > 1 && ` Intervalo: ${vacinaSelecionada.intervalo} ${PERIODICIDADES[vacinaSelecionada.periodicidade].toLowerCase()}. Todas as doses serão agendadas automaticamente.`}
+              {` Estoque disponível hoje: ${vacinaSelecionada.estoque_disponivel} dose(s).`}
+            </p>}
+            {vacinaSelecionada && vacinaSelecionada.estoque_disponivel < vacinaSelecionada.doses && <p className="campo-inteiro ajuda">
+              <strong>Atenção:</strong> o estoque disponível não cobre todas as doses do esquema. O agendamento pode ser recusado.
             </p>}
             <label>Data da primeira dose<input type="date" name="data" defaultValue={filtros.data || dataHoje()} required /></label>
             <label>Horário<input type="time" name="hora" required /></label>
@@ -189,7 +193,8 @@ export default function Agendas({ usuarioInicial, dataInicial }) {
         ID: detalhes.id, Paciente: `${detalhes.usuario_nome} (#${detalhes.usuario})`,
         Vacina: `${detalhes.vacina_titulo} (#${detalhes.vacina})`, Dose: detalhes.dose,
         Data: formatarData(detalhes.data), Horário: detalhes.hora,
-        Situação: detalhes.situacao, 'Data da situação': formatarData(detalhes.data_situacao), Observações: detalhes.observacoes,
+        Situação: detalhes.situacao, 'Data da situação': formatarData(detalhes.data_situacao),
+        'Lote aplicado': textoDoLote(detalhes), Observações: detalhes.observacoes,
       }} />}
       {!carregando && <div className="tabela-container">
         <table>

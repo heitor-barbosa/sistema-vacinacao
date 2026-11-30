@@ -71,14 +71,18 @@ class LoteFiltroSerializer(serializers.Serializer):
 class AgendaSerializer(serializers.ModelSerializer):
     usuario_nome = serializers.CharField(source="usuario.nome", read_only=True)
     vacina_titulo = serializers.CharField(source="vacina.titulo", read_only=True)
+    # Lote registrado na baixa Realizado (RN06); nulo nas demais agendas.
+    lote_numero = serializers.CharField(source="lote.numero", read_only=True, default=None)
+    lote_validade = serializers.DateField(source="lote.validade", read_only=True, default=None)
 
     class Meta:
         model = Agenda
         fields = [
             "id", "usuario", "usuario_nome", "vacina", "vacina_titulo", "data",
             "hora", "dose", "situacao", "data_situacao", "observacoes",
+            "lote", "lote_numero", "lote_validade",
         ]
-        read_only_fields = ["dose", "situacao", "data_situacao"]
+        read_only_fields = ["dose", "situacao", "data_situacao", "lote"]
 
 
 class BaixaSerializer(serializers.Serializer):
