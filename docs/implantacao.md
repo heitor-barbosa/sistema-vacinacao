@@ -36,6 +36,8 @@ O pipeline fica em [.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.yml)
 
 Jobs:
 
+O job **SonarQube — backend e frontend** executa a análise estática em paralelo aos demais jobs, nos mesmos eventos do workflow, exceto PRs de forks, que não recebem o secret `SONAR_TOKEN`. Ele não inicia a aplicação, não executa testes e não bloqueia a publicação das imagens por dependência entre jobs. A configuração e o registro do diagnóstico inicial estão em [analise-estatica.md](analise-estatica.md).
+
 1. **Backend — testes:** instala as dependências e executa `pip check`, `manage.py check`, a verificação de migrations pendentes, os testes com SQLite em memória e os mesmos testes em um **PostgreSQL real**, criado pelo próprio GitHub Actions. Assim, a integração com o PostgreSQL passa a ser conferida a cada mudança.
 2. **Frontend — testes e build:** `npm ci`, `npm test` e `npm run build`.
 3. **Imagem Docker:** constrói as imagens do backend e do frontend. Na `main`, publica-as como `ghcr.io/heitor-barbosa/sistema-vacinacao-backend` e `ghcr.io/heitor-barbosa/sistema-vacinacao-frontend`, com as tags `latest` e `sha-<commit>`.

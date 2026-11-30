@@ -10,6 +10,7 @@ venv/
 .coverage
 htmlcov/
 .pytest_cache/
+.scannerwork/
 # Frontend
 node_modules/
 dist/
