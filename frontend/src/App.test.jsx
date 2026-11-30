@@ -403,7 +403,9 @@ describe('telas essenciais', () => {
     expect(screen.queryByRole('region', { name: 'Agendamentos do dia' })).toBeNull();
     expect(calendario.className).not.toContain('compacto');
 
-    await user.click(celula);
+    // No último dia do mês, "Próximo dia" muda o mês e recria as células; por isso, busca a célula de novo.
+    const celulaDeHoje = within(calendario).getByRole('button', { name: new RegExp(`^${dia} de .*: 2 agendamento`) });
+    await user.click(celulaDeHoje);
     await user.click(screen.getByRole('button', { name: 'Gerenciar este dia' }));
     await screen.findByRole('table');
     expect(requisicao).toHaveBeenCalledWith(`/agendas/?data=${hoje}`, expect.any(Object));
