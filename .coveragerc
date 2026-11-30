@@ -1,0 +1,13 @@
+[run]
+source = backend
+relative_files = True
+branch = True
+data_file = backend/.coverage
+omit =
+    backend/**/tests.py
+    backend/**/migrations/*
+    backend/.venv/*
+    backend/venv/*
+
+[xml]
+output = backend/coverage.xml

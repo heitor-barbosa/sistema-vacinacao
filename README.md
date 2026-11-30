@@ -136,7 +136,7 @@ Abra `http://localhost:8080`. Detalhes, variáveis e o passo a passo do deploy e
 
 A cada pull request e push nas branches `main` e `develop`, o GitHub Actions executa os testes do backend (SQLite e PostgreSQL), os testes e o build do frontend e a construção das imagens Docker. Na `main`, também publica as imagens no GitHub Container Registry e aciona o deploy, quando a hospedagem estiver configurada. Veja o [guia de implantação](docs/implantacao.md#2-pipeline-de-cicd).
 
-O workflow também envia a análise estática do backend e do frontend ao SonarQube Cloud, usando o secret `SONAR_TOKEN`. O job de análise é independente dos testes e do deploy; PRs de forks não executam esse job por não receberem o secret. A configuração, os limites desta primeira etapa e o roteiro para registrar as evidências estão no [guia de análise estática](docs/analise-estatica.md).
+O workflow também envia a análise estática do backend e do frontend ao SonarQube Cloud, usando o secret `SONAR_TOKEN`. O job de análise aguarda os testes e o build e importa os relatórios de cobertura gerados com Coverage.py e Vitest. PRs de forks não executam esse job por não receberem o secret. A configuração e o roteiro para registrar as evidências estão no [guia de análise estática](docs/analise-estatica.md).
 
 ## Entregáveis acadêmicos
 
