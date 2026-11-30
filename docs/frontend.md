@@ -107,7 +107,12 @@ O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas)
 ### Início
 
 - É a tela inicial e mostra o total de agendas de hoje, aguardando aplicação, realizadas e canceladas.
-- O calendário mensal apresenta uma prévia dos agendamentos de cada dia: horário e paciente de até três agendas, com a cor da situação, e a quantidade restante.
+- O calendário mensal apresenta uma prévia dos agendamentos de cada dia: horário e paciente de até três agendas, com a cor da situação, e a quantidade restante. O cabeçalho de cada dia mostra o número do dia e um contador com o total de agendamentos.
+- O calendário se adapta ao tamanho da janela, a pedido do responsável pelo projeto. O calendário mostra um resumo; o detalhe fica na visão do dia:
+  - **Altura:** as semanas do mês (5 ou 6) dividem o espaço livre abaixo do resumo, para que o mês inteiro apareça sem rolagem. Cada semana fica entre 2,8rem e 6,6rem. Em janelas muito baixas, a página volta a rolar.
+  - **Eventos que não cabem:** ficam ocultos inteiros, nunca cortados ao meio nem ao lado do número. Quando não cabe nenhum, o dia mostra só o número e o contador, que continua informando o total.
+  - **Dias estreitos** (até 8rem de largura): cada evento mostra só o horário, com a cor da situação, sem o nome do paciente. A regra usa *container queries* do CSS, ou seja, cada dia se adapta à própria largura.
+  - **Nomes completos:** ao clicar no dia, a visão do dia mostra todos os agendamentos por horário, sem cortes.
 - **‹** e **›** mudam o mês; **Hoje** volta ao mês atual. O dia atual fica destacado, considerando `America/Sao_Paulo`.
 - Ao selecionar um dia, o calendário se recolhe em uma versão compacta à esquerda e abre a visão do dia, organizada por horário, a pedido do responsável pelo projeto. Ela mostra as faixas das 7h às 18h e inclui outras horas quando há agendas fora desse período. No dia atual, a hora corrente fica destacada.
 - Cada agenda aparece na faixa da sua hora, com horário, paciente, vacina, dose, situação, data da situação e observações. As agendas com situação Agendado têm os botões **Realizar** e **Cancelar agenda**, que dão baixa após uma confirmação.
