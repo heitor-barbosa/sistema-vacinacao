@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App.jsx';
 import { requisicao } from './api.js';
-import { dataHoje } from './utils.js';
+import { dataHoje, diasDoCalendario } from './utils.js';
 
 vi.mock('./api.js', () => ({ requisicao: vi.fn() }));
 
@@ -372,10 +372,17 @@ describe('telas essenciais', () => {
     ];
     render(<App />);
     const calendario = await screen.findByRole('region', { name: 'Calendário de agendamentos' });
+    // A altura de cada semana depende do número de semanas do mês, informado ao CSS.
+    const [ano, mes] = hoje.split('-').map(Number);
+    const semanas = Math.ceil(diasDoCalendario(ano, mes - 1).length / 7);
+    expect(calendario.querySelector('.calendario-grade').style.getPropertyValue('--semanas')).toBe(String(semanas));
     expect(requisicao).toHaveBeenCalledWith('/agendas/', expect.any(Object));
     expect(screen.queryByRole('region', { name: 'Agendamentos do dia' })).toBeNull();
     const celula = within(calendario).getByRole('button', { name: new RegExp(`^${dia} de .*: 2 agendamento`) });
     expect(celula.getAttribute('aria-current')).toBe('date');
+    // O cabeçalho do dia mantém o número e o total; o horário e o nome ficam em partes separadas do evento.
+    expect(celula.querySelector('.dia-cabecalho').textContent).toBe(`${dia}2`);
+    expect(within(celula).getByText('09:30').className).toBe('evento-hora');
     expect(screen.getByRole('region', { name: 'Resumo das agendas' }).textContent).toContain('2Agendas de hoje');
 
     await user.click(celula);

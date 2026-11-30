@@ -97,22 +97,33 @@ dd { margin: .2rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .calendario-topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1rem; }
 .calendario-titulo::first-letter { text-transform: uppercase; }
 .calendario-topo p { margin: 0; }
-.calendario-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+/* Cada semana divide a altura livre da janela (100vh menos o título, o resumo e o topo do calendário),
+   entre 2,8rem e 6,6rem. --semanas vem da tela Início: 5 ou 6, conforme o mês. */
+.calendario-grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto; grid-auto-rows: clamp(2.8rem, calc((100vh - 26rem) / var(--semanas, 6) - 4px), 6.6rem); gap: 4px; }
 .calendario-semana { padding: .25rem; color: #566b76; font-size: .85rem; font-weight: 600; text-align: center; }
-.dia { display: flex; flex-direction: column; align-items: stretch; gap: 2px; min-height: 6.6rem; padding: .3rem; border-color: #e3e9ec; text-align: left; }
+/* Com column wrap e itens de largura total, o evento que não cabe passa para uma coluna fora do dia e fica oculto inteiro.
+   container-type permite que os eventos se adaptem à largura do próprio dia (@container abaixo). */
+.dia { container-type: inline-size; display: flex; flex-flow: column wrap; align-items: stretch; gap: 2px; min-height: 0; overflow: hidden; padding: .3rem; border-color: #e3e9ec; text-align: left; }
 .dia[aria-pressed="true"] { border-color: #12685d; box-shadow: inset 0 0 0 1px #12685d; }
 .dia-numero { align-self: flex-start; min-width: 1.6rem; border-radius: 1rem; font-size: .85rem; font-weight: 600; line-height: 1.6rem; text-align: center; }
 .dia[aria-current="date"] .dia-numero { background: #12685d; color: #fff; }
-.evento.situacao { display: block; padding: 0 .3rem; border-radius: 3px; font-size: .72rem; line-height: 1.35rem; overflow: hidden; text-overflow: ellipsis; }
-.evento-mais { padding: 0 .3rem; color: #566b76; font-size: .72rem; }
-.dia-total { display: none; }
+.evento.situacao { display: block; width: 100%; padding: 0 .3rem; border-radius: 3px; font-size: .72rem; line-height: 1.35rem; overflow: hidden; text-overflow: ellipsis; }
+.evento-mais { width: 100%; padding: 0 .3rem; color: #566b76; font-size: .72rem; }
+/* Cabeçalho do dia: número e total de agendamentos, sempre visíveis, mesmo quando os eventos não cabem. */
+.dia-cabecalho { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.dia-total { min-width: 1.2rem; padding: 0 .3rem; border-radius: 1rem; background: #eaf1fa; color: #225d8f; font-size: .72rem; font-weight: 600; line-height: 1.25rem; text-align: center; }
+/* Dia estreito: o evento mostra só o horário, com a cor da situação; os nomes ficam na visão do dia. */
+@container (max-width: 8rem) {
+  .evento-nome { display: none; }
+}
 .calendario.compacto .calendario-topo { flex-direction: column; align-items: flex-start; gap: .5rem; }
-.calendario.compacto .calendario-grade { gap: 2px; }
+.calendario.compacto .calendario-grade { grid-auto-rows: auto; gap: 2px; }
 .calendario.compacto .calendario-semana { padding: .1rem 0; font-size: .75rem; }
 .calendario.compacto .dia { min-height: 2.6rem; align-items: center; padding: .15rem 0; }
 .calendario.compacto .dia-numero { align-self: center; }
 .calendario.compacto .evento.situacao, .calendario.compacto .evento-mais { display: none; }
-.calendario.compacto .dia-total { display: block; width: .4rem; height: .4rem; border-radius: 50%; background: #12685d; font-size: 0; }
+.calendario.compacto .dia-cabecalho { flex-direction: column; gap: 2px; }
+.calendario.compacto .dia-total { display: block; min-width: 0; padding: 0; width: .4rem; height: .4rem; border-radius: 50%; background: #12685d; font-size: 0; }
 .dia-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .dia-topo p { margin: 0; }
 .dia-semana::first-letter { text-transform: uppercase; }
@@ -144,9 +155,11 @@ dd { margin: .2rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 }
 @media (max-width: 680px) {
   main { padding: 1.2rem .85rem 2rem; }
+  .calendario-grade { grid-auto-rows: auto; }
   .dia { min-height: 3.4rem; align-items: center; padding: .2rem 0; }
   .dia-numero { align-self: center; }
   .evento.situacao, .evento-mais { display: none; }
+  .dia-cabecalho { flex-direction: column; gap: 2px; }
   .dia-total { display: block; min-width: 1.2rem; border-radius: 1rem; background: #eaf1fa; color: #225d8f; font-size: .72rem; font-weight: 600; text-align: center; }
   .formulario, .filtros, .detalhes { grid-template-columns: 1fr; }
   .painel { padding: 1rem; }
