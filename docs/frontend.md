@@ -6,7 +6,7 @@ Interface React para os itens 1 a 6 do [enunciado](instrucoes-projeto.md). As te
 
 A página **Início**, com resumo e calendário, e o menu lateral foram solicitados pelo responsável pelo projeto. Não fazem parte do enunciado original nem substituem a funcionalidade adicional do Item 7.
 
-A tela **Estoque** faz parte do controle de estoque por lotes (épico #9, issue #14), ainda em implementação. Por enquanto, ela gerencia os lotes. A recusa por falta de estoque (#12) já aparece no Novo agendamento como mensagem da API, com o formulário aberto. A disponibilidade por vacina, já informada pela API (#12), e o lote utilizado na aplicação (#13) serão apresentados nas telas pela #14.
+A tela **Estoque** faz parte do controle de estoque por lotes (épico #9, issue #14). Ela gerencia os lotes e mostra, por vacina, as doses em lotes válidos, as reservadas e as disponíveis, calculadas pela API (#12). As telas Vacinas e Novo agendamento também mostram o estoque disponível. A recusa por falta de estoque aparece no Novo agendamento como mensagem da API, com o formulário aberto. O lote usado na aplicação (#13) aparece na confirmação da baixa e na consulta da agenda.
 
 A aplicação não inclui login nem edição, conforme as decisões do projeto.
 
@@ -110,7 +110,7 @@ O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas)
 - O calendário mensal apresenta uma prévia dos agendamentos de cada dia: horário e paciente de até três agendas, com a cor da situação, e a quantidade restante.
 - **‹** e **›** mudam o mês; **Hoje** volta ao mês atual. O dia atual fica destacado, considerando `America/Sao_Paulo`.
 - Ao selecionar um dia, o calendário se recolhe em uma versão compacta à esquerda e abre a visão do dia, organizada por horário, a pedido do responsável pelo projeto. Ela mostra as faixas das 7h às 18h e inclui outras horas quando há agendas fora desse período. No dia atual, a hora corrente fica destacada.
-- Cada agenda aparece na faixa da sua hora, com horário, paciente, vacina, dose, situação, data da situação e observações. As agendas com situação Agendado têm os botões **Realizar** e **Cancelar agenda**, que dão baixa após uma confirmação.
+- Cada agenda aparece na faixa da sua hora, com horário, paciente, vacina, dose, situação, data da situação e observações; nas aplicadas, também o lote e sua validade. As agendas com situação Agendado têm os botões **Realizar** e **Cancelar agenda**, que dão baixa após uma confirmação. Ao realizar, a mensagem informa o lote escolhido pelo sistema.
 - Na visão do dia, **‹** e **›** mudam o dia, **Voltar ao mês** retorna ao calendário completo e **Gerenciar este dia** abre a tela Agendas filtrada pela data, onde também fica a exclusão.
 - Os dados vêm de `GET /api/agendas/`; o backend não foi alterado.
 
@@ -121,10 +121,11 @@ O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas)
 - **Hoje** aplica a data atual, preservando os outros filtros. **Limpar filtros** mostra todas as datas, pacientes e situações.
 - A listagem mantém a ordem devolvida pelo backend: Agendado, Realizado e Cancelado, seguida de data e horário dentro de cada situação.
 - **Novo agendamento** abre uma tela própria, que solicita paciente, vacina, data da primeira dose, horário e observações opcionais. É necessário ter pelo menos um paciente e uma vacina cadastrados.
-- A quantidade de doses e o intervalo da vacina são apresentados no formulário. O backend gera todas as agendas; o frontend não recalcula o esquema vacinal.
+- A quantidade de doses, o intervalo e o estoque disponível hoje da vacina são apresentados no formulário. Se o estoque não cobrir todas as doses do esquema, um aviso informa que o agendamento pode ser recusado. A decisão é do backend, que confere o estoque na data da primeira dose; o frontend não recalcula o esquema vacinal nem o estoque.
+- Se a vacina estiver indisponível, a mensagem da API é exibida e o formulário continua aberto com os valores preenchidos.
 - Depois da inclusão, a lista passa a mostrar todas as datas do paciente escolhido, permitindo conferir as doses geradas.
-- **Consultar** mostra os dados completos, inclusive observações e data da situação.
-- Agendas com situação Agendado oferecem **Realizar** e **Cancelar agenda**, com confirmação. A data da situação é definida pelo backend.
+- **Consultar** mostra os dados completos, inclusive observações, data da situação e, nas agendas realizadas, o lote aplicado com sua validade.
+- Agendas com situação Agendado oferecem **Realizar** e **Cancelar agenda**, com confirmação. A data da situação e o lote são definidos pelo backend. Ao realizar, a mensagem informa o lote usado: *"Aplicação registrada com o lote {número}, validade {data}."* Se não houver lote válido, a mensagem de recusa da API é exibida e a agenda continua Agendado.
 - **Excluir** remove somente a agenda selecionada, preservando as outras doses.
 
 ### Pacientes
@@ -139,12 +140,14 @@ O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas)
 - **Nova vacina** abre uma tela própria de cadastro de título, descrição opcional e quantidade de doses.
 - Para mais de uma dose, periodicidade e intervalo são exibidos e obrigatórios.
 - Para dose única, periodicidade e intervalo são enviados como nulos.
-- **Consultar** abre uma tela própria com os dados completos. A exclusão avisa da cascata das agendas.
+- A listagem mostra o estoque disponível de cada vacina, calculado pela API.
+- **Consultar** abre uma tela própria com os dados completos, inclusive o estoque disponível. A exclusão avisa da cascata das agendas.
 
 ### Estoque
 
-- Cada vacina aparece em um card com o total de doses dos lotes não vencidos, a quantidade de lotes e avisos de lotes que vencem em breve ou estão vencidos. A soma usa a classificação da validade devolvida pela API, sem descontar as reservas. A API já informa `doses_reservadas` e `estoque_disponivel` em cada vacina (#12), que a #14 vai apresentar.
-- Ao clicar no card, abre-se uma tela própria da vacina, separada dos cards, com o total de doses e todos os dados de cada lote: número, fabricante, validade, classificação e quantidade de doses. Os lotes seguem a ordem de validade devolvida pela API, e a classificação é calculada pelo backend: **Válido**, **Vence em breve** (até 30 dias) ou **Vencido** (RN20).
+- Cada vacina aparece em um card com as doses disponíveis em destaque, as doses em lotes válidos, as doses reservadas, a quantidade de lotes e avisos de lotes que vencem em breve ou estão vencidos. Os valores de estoque vêm da API (`estoque_lotes`, `doses_reservadas` e `estoque_disponivel`), calculados para a data atual (RN03, RN04).
+- Quando as reservas passam das doses em lotes válidos, o que acontece se lotes vencerem depois dos agendamentos, o card mostra **Reservas acima do estoque** e a tela da vacina explica que as aplicações sem lote válido serão recusadas na baixa.
+- Ao clicar no card, abre-se uma tela própria da vacina, separada dos cards, com o resumo do estoque e todos os dados de cada lote: número, fabricante, validade, classificação e quantidade de doses. Os lotes seguem a ordem de validade devolvida pela API, e a classificação é calculada pelo backend: **Válido**, **Vence em breve** (até 30 dias) ou **Vencido** (RN20).
 - **Novo lote** também abre uma tela própria, que solicita vacina, número do lote, fabricante, validade e quantidade de doses. Aberta a partir de uma vacina, ela já vem com essa vacina escolhida. É necessário ter pelo menos uma vacina cadastrada. Depois do cadastro, abre-se a tela da vacina do lote; **Cancelar** volta à tela anterior.
 - **‹ Voltar ao estoque** ou um novo clique em Estoque no menu retornam aos cards.
 - Os dados vêm de `GET /api/lotes/` e `GET /api/vacinas/`, agrupados por vacina na tela.
@@ -174,7 +177,7 @@ npm test
 npm run build
 ```
 
-Os 18 testes de frontend usam Vitest e React Testing Library com respostas controladas da API. Eles verificam os cadastros, as telas próprias de cadastro e consulta, os cards de vacina com as doses por lote, a classificação da validade, a recusa ao excluir lote utilizado, zero ou várias alergias, consulta por paciente, criação das doses, baixa, filtros, confirmações, exclusão, calendário, falhas de conexão e mensagens de validação. Não precisam de banco ou backend em execução e não substituem os testes das regras de negócio do Django.
+Os 22 testes de frontend usam Vitest e React Testing Library com respostas controladas da API. Eles verificam os cadastros, as telas próprias de cadastro e consulta, os cards de vacina com as doses por lote, o estoque disponível e as reservas acima do estoque, a classificação da validade, a recusa ao excluir lote utilizado, zero ou várias alergias, consulta por paciente, criação das doses, estoque no agendamento e recusa por indisponibilidade, baixa com o lote aplicado, filtros, confirmações, exclusão, calendário, falhas de conexão e mensagens de validação. Não precisam de banco ou backend em execução e não substituem os testes das regras de negócio do Django.
 
 O build gera os arquivos em `frontend/dist/`, ignorados pelo Git. Para inspecionar o build localmente:
 

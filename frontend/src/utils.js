@@ -29,6 +29,19 @@ export function formatarData(data) {
   return data ? data.split('-').reverse().join('/') : '—';
 }
 
+// Lote registrado pelo sistema na baixa Realizado (RN06); nulo nas demais agendas.
+export function textoDoLote(agenda) {
+  if (!agenda.lote_numero) return null;
+  return `lote ${agenda.lote_numero}, validade ${formatarData(agenda.lote_validade)}`;
+}
+
+// Mensagem após a baixa: na aplicação, informa o lote usado e sua validade.
+export function mensagemDaBaixa(agenda) {
+  const lote = textoDoLote(agenda);
+  if (lote) return `Aplicação registrada com o ${lote}.`;
+  return `Agenda marcada como ${agenda.situacao}.`;
+}
+
 // Hora atual (0 a 23) no fuso usado pelo sistema.
 export function horaAtual() {
   const texto = new Intl.DateTimeFormat('en-GB', {
