@@ -102,7 +102,7 @@ Abra `http://127.0.0.1:5173/`. A porta é fixa para corresponder à configuraç�
 
 ## As telas
 
-O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas) e Cadastros (Pacientes, Vacinas, Estoque e Alergias). Em telas estreitas, ele passa para o topo da página.
+O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas) e Cadastros (Pacientes, Vacinas, Estoque e Alergias). Em telas estreitas, ele passa para o topo da página. A logo SIGV, no topo do menu, leva ao Início no calendário do mês, inclusive quando a visão do dia está aberta, a pedido do responsável pelo projeto.
 
 ### Início
 
@@ -114,7 +114,7 @@ O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas)
   - **Dias estreitos** (até 8rem de largura): cada evento mostra só o horário, com a cor da situação, sem o nome do paciente. A regra usa *container queries* do CSS, ou seja, cada dia se adapta à própria largura.
   - **Nomes completos:** ao clicar no dia, a visão do dia mostra todos os agendamentos por horário, sem cortes.
 - **‹** e **›** mudam o mês; **Hoje** volta ao mês atual. O dia atual fica destacado, considerando `America/Sao_Paulo`.
-- Ao selecionar um dia, o calendário se recolhe em uma versão compacta à esquerda e abre a visão do dia, organizada por horário, a pedido do responsável pelo projeto. Ela mostra as faixas das 7h às 18h e inclui outras horas quando há agendas fora desse período. No dia atual, a hora corrente fica destacada.
+- Ao selecionar um dia, o calendário se recolhe em uma versão compacta à esquerda e abre a visão do dia, organizada por horário, a pedido do responsável pelo projeto. Ela mostra as faixas das 7h às 18h e inclui outras horas quando há agendas fora desse período. No dia atual, a hora corrente fica destacada. Nos dois calendários, o mensal e o compacto, os dias anteriores a hoje aparecem acinzentados, mas continuam clicáveis para consulta.
 - Cada agenda aparece na faixa da sua hora, com horário, paciente, vacina, dose, situação, data da situação e observações. As agendas com situação Agendado têm os botões **Realizar** e **Cancelar agenda**, que dão baixa após uma confirmação.
 - Na visão do dia, **‹** e **›** mudam o dia, **Voltar ao mês** retorna ao calendário completo e **Gerenciar este dia** abre a tela Agendas filtrada pela data, onde também fica a exclusão.
 - Os dados vêm de `GET /api/agendas/`; o backend não foi alterado.
@@ -179,7 +179,7 @@ npm test
 npm run build
 ```
 
-Os 18 testes de frontend usam Vitest e React Testing Library com respostas controladas da API. Eles verificam os cadastros, as telas próprias de cadastro e consulta, os cards de vacina com as doses por lote, a classificação da validade, a recusa ao excluir lote utilizado, zero ou várias alergias, consulta por paciente, criação das doses, baixa, filtros, confirmações, exclusão, calendário, falhas de conexão e mensagens de validação. Não precisam de banco ou backend em execução e não substituem os testes das regras de negócio do Django.
+Os 19 testes de frontend usam Vitest e React Testing Library com respostas controladas da API. Eles verificam os cadastros, as telas próprias de cadastro e consulta, os cards de vacina com as doses por lote, a classificação da validade, a recusa ao excluir lote utilizado, zero ou várias alergias, consulta por paciente, criação das doses, baixa, filtros, confirmações, exclusão, calendário (inclusive dias passados e retorno pela logo), falhas de conexão e mensagens de validação. Não precisam de banco ou backend em execução e não substituem os testes das regras de negócio do Django.
 
 O build gera os arquivos em `frontend/dist/`, ignorados pelo Git. Para inspecionar o build localmente:
 
