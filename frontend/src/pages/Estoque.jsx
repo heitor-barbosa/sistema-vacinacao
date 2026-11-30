@@ -16,28 +16,38 @@ function SituacaoValidade({ situacao }) {
   return <span className={`situacao ${validade.classe}`}>{validade.texto}</span>;
 }
 
-// Resumo de uma vacina: doses dos lotes ainda não vencidos e avisos de validade.
-function resumirLotes(lotes) {
-  const naoVencidos = lotes.filter((lote) => lote.situacao_validade !== 'Vencido');
+// Avisos de validade dos lotes de uma vacina (RN20).
+function contarValidades(lotes) {
   return {
-    doses: naoVencidos.reduce((total, lote) => total + lote.quantidade, 0),
     venceEmBreve: lotes.filter((lote) => lote.situacao_validade === 'Vence em breve').length,
-    vencidos: lotes.length - naoVencidos.length,
+    vencidos: lotes.filter((lote) => lote.situacao_validade === 'Vencido').length,
   };
 }
 
+// Estoque calculado pela API para a data atual: doses em lotes válidos menos as reservas (RN03, RN04).
+function textoDoEstoque(vacina) {
+  return `${vacina.estoque_lotes} em lotes válidos · ${vacina.doses_reservadas} reservada(s)`;
+}
+
+// As reservas passam do estoque em lotes quando lotes vencem depois dos agendamentos (RN04).
+function reservasAcimaDoEstoque(vacina) {
+  return vacina.doses_reservadas > vacina.estoque_lotes;
+}
+
 function CartaoVacina({ vacina, lotes, abrir }) {
-  const resumo = resumirLotes(lotes);
+  const validades = contarValidades(lotes);
   return (
     <button className="cartao-vacina" onClick={abrir}>
       <span className="cartao-vacina-titulo">{vacina.titulo}</span>
-      <span className="cartao-vacina-doses">{resumo.doses}</span>
-      <span className="cartao-vacina-legenda">doses em lotes válidos</span>
+      <span className="cartao-vacina-doses">{vacina.estoque_disponivel}</span>
+      <span className="cartao-vacina-legenda">doses disponíveis</span>
+      <span className="cartao-vacina-lotes">{textoDoEstoque(vacina)}</span>
       <span className="cartao-vacina-lotes">
         {lotes.length ? `${lotes.length} lote(s)` : 'Nenhum lote cadastrado'}
       </span>
-      {resumo.venceEmBreve > 0 && <span className="situacao vence-em-breve">{resumo.venceEmBreve} vence(m) em breve</span>}
-      {resumo.vencidos > 0 && <span className="situacao vencido">{resumo.vencidos} vencido(s)</span>}
+      {reservasAcimaDoEstoque(vacina) && <span className="situacao vencido">Reservas acima do estoque</span>}
+      {validades.venceEmBreve > 0 && <span className="situacao vence-em-breve">{validades.venceEmBreve} vence(m) em breve</span>}
+      {validades.vencidos > 0 && <span className="situacao vencido">{validades.vencidos} vencido(s)</span>}
     </button>
   );
 }
@@ -153,7 +163,6 @@ export default function Estoque() {
 
   if (vacinaSelecionada) {
     const lotesDaVacina = lotes.filter((lote) => lote.vacina === vacinaId);
-    const resumo = resumirLotes(lotesDaVacina);
     return (
       <>
         {exclusao && <Confirmacao
@@ -165,7 +174,12 @@ export default function Estoque() {
           <h1>{vacinaSelecionada.titulo}</h1>
           <button className="primario" onClick={() => abrirTela({ vacina: vacinaId, cadastro: true })} disabled={ocupado || carregando}>Novo lote</button>
         </div>
-        <p className="subtitulo">{resumo.doses} doses em lotes válidos · {lotesDaVacina.length} lote(s)</p>
+        <p className="subtitulo">
+          {vacinaSelecionada.estoque_disponivel} doses disponíveis · {textoDoEstoque(vacinaSelecionada)} · {lotesDaVacina.length} lote(s)
+        </p>
+        {reservasAcimaDoEstoque(vacinaSelecionada) && <p className="ajuda">
+          <strong>Atenção:</strong> há mais doses reservadas do que doses em lotes válidos. As aplicações sem lote válido serão recusadas na baixa.
+        </p>}
         {mensagens}
         {!carregando && <section className="painel" aria-label={`Lotes de ${vacinaSelecionada.titulo}`}>
           <h2>Lotes em ordem de validade</h2>
@@ -192,7 +206,7 @@ export default function Estoque() {
         <h1>Estoque</h1>
         <button className="primario" onClick={() => abrirTela({ cadastro: true })} disabled={carregando || !vacinas.length}>Novo lote</button>
       </div>
-      <p className="subtitulo">Escolha uma vacina para ver as doses de cada lote.</p>
+      <p className="subtitulo">Doses disponíveis = doses em lotes válidos − doses reservadas pelos agendamentos. Escolha uma vacina para ver as doses de cada lote.</p>
       {mensagens}
       {!carregando && !vacinas.length && !erro && <p className="ajuda">Para cadastrar um lote, cadastre pelo menos uma vacina no menu Vacinas.</p>}
       {!carregando && <section className="cartoes-vacina" aria-label="Vacinas em estoque">

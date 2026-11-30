@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { requisicao } from '../api.js';
-import { dataHoje, diasDoCalendario, formatarData, horaAtual } from '../utils.js';
+import { dataHoje, diasDoCalendario, formatarData, horaAtual, mensagemDaBaixa, textoDoLote } from '../utils.js';
 import Confirmacao from '../components/Confirmacao.jsx';
 import Mensagens from '../components/Mensagens.jsx';
 
@@ -104,7 +104,7 @@ export default function Inicio({ verDia }) {
     try {
       const atualizada = await requisicao(`/agendas/${agenda.id}/baixa/`, { method: 'POST', dados: { situacao } });
       setAgendas(agendas.map((item) => (item.id === atualizada.id ? atualizada : item)));
-      setSucesso(`Agenda de ${agenda.usuario_nome} marcada como ${situacao}.`);
+      setSucesso(`${agenda.usuario_nome}: ${mensagemDaBaixa(atualizada)}`);
     } catch (e) {
       setErro(e.message);
     } finally {
@@ -217,6 +217,7 @@ export default function Inicio({ verDia }) {
                         </div>
                         <span>{agenda.vacina_titulo} · dose {agenda.dose}</span>
                         {agenda.data_situacao && <span className="ajuda">{agenda.situacao} em {formatarData(agenda.data_situacao)}</span>}
+                        {agenda.lote_numero && <span className="ajuda">Aplicada com o {textoDoLote(agenda)}</span>}
                         {agenda.observacoes && <span className="ajuda">Obs.: {agenda.observacoes}</span>}
                         {agenda.situacao === 'Agendado' && <div className="acoes">
                           <button onClick={() => setAcao({ agenda, situacao: 'Realizado' })} disabled={ocupado}>Realizar</button>
