@@ -21,7 +21,7 @@ def get_agendas_queryset(parametros):
     serializer.is_valid(raise_exception=True)
     filtros = serializer.validated_data
 
-    agendas = Agenda.objects.select_related("usuario", "vacina")
+    agendas = Agenda.objects.select_related("usuario", "vacina", "lote")
 
     if "data" in filtros:
         agendas = agendas.filter(data=filtros["data"])
@@ -102,7 +102,7 @@ class AgendaListCreateAPIView(generics.ListCreateAPIView):
 
 
 class AgendaDetailAPIView(generics.RetrieveDestroyAPIView):
-    queryset = Agenda.objects.select_related("usuario", "vacina")
+    queryset = Agenda.objects.select_related("usuario", "vacina", "lote")
     serializer_class = AgendaSerializer
 
 

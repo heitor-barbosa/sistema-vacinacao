@@ -74,8 +74,37 @@ def criar_agendas(*, usuario, vacina, data, hora, observacoes=""):
     return agendas
 
 
+def consumir_lote(vacina, data):
+    # Escolhe o lote válido na data, com doses, que vence primeiro (RN06, D18).
+    # O bloqueio impede que duas baixas simultâneas descontem a mesma dose.
+    lotes_com_doses = Lote.objects.select_for_update().filter(
+        vacina=vacina, validade__gte=data, quantidade__gt=0,
+    )
+    lote = lotes_com_doses.order_by("validade", "id").first()
+    if lote is None:
+        # Sem lote válido, a baixa é recusada e a agenda continua Agendado (D19).
+        raise ValidationError({
+            "detail": f"Não há lote válido da vacina {vacina.titulo} em estoque. "
+            "A aplicação não foi registrada.",
+        })
+
+    lote.quantidade -= 1
+    lote.save(update_fields=["quantidade"])
+    return lote
+
+
+@transaction.atomic
 def dar_baixa(agenda, situacao):
+    # Bloqueia a agenda e relê sua situação: duas baixas da mesma agenda não descontam o estoque duas vezes.
+    agenda = Agenda.objects.select_for_update().get(pk=agenda.pk)
+    if agenda.situacao != Agenda.Situacao.AGENDADO:
+        raise ValidationError({"detail": "Somente agendas com situação Agendado podem receber baixa."})
+
+    hoje = timezone.localdate()
+    if situacao == Agenda.Situacao.REALIZADO:
+        agenda.lote = consumir_lote(agenda.vacina, hoje)
+
     agenda.situacao = situacao
-    agenda.data_situacao = timezone.localdate()
-    agenda.save(update_fields=["situacao", "data_situacao"])
+    agenda.data_situacao = hoje
+    agenda.save(update_fields=["situacao", "data_situacao", "lote"])
     return agenda
