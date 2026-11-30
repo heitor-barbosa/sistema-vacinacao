@@ -122,6 +122,9 @@ export default function Inicio({ verDia }) {
   const prefixoDoMes = chaveDoDia(visivel.ano, visivel.mes, 1).slice(0, 7);
   const totalDoMes = agendas.filter((agenda) => agenda.data.startsWith(prefixoDoMes)).length;
   const horaDeAgora = diaSelecionado === hoje ? horaAtual() : null;
+  // O CSS divide a altura livre da janela pelo número de semanas do mês (5 ou 6).
+  const diasDoMes = diasDoCalendario(visivel.ano, visivel.mes);
+  const semanasDoMes = Math.ceil(diasDoMes.length / 7);
 
   const resumo = [
     { nome: 'Agendas de hoje', valor: agendasDeHoje.length },
@@ -160,9 +163,9 @@ export default function Inicio({ verDia }) {
                 <button onClick={() => mudarMes(1)} aria-label="Próximo mês">›</button>
               </div>
             </div>
-            <div className="calendario-grade">
+            <div className="calendario-grade" style={{ '--semanas': semanasDoMes }}>
               {DIAS_DA_SEMANA.map((nome) => <div className="calendario-semana" key={nome}>{nome}</div>)}
-              {diasDoCalendario(visivel.ano, visivel.mes).map((dia, indice) => {
+              {diasDoMes.map((dia, indice) => {
                 if (dia === null) return <div key={`vazio-${indice}`} />;
                 const chave = chaveDoDia(visivel.ano, visivel.mes, dia);
                 const doDia = agendasPorDia[chave] || [];
@@ -170,20 +173,23 @@ export default function Inicio({ verDia }) {
                 return (
                   <button
                     key={chave}
-                    className="dia"
+                    className={chave < hoje ? 'dia passado' : 'dia'}
                     aria-label={`${dia} de ${nomeDoMes}: ${doDia.length} agendamento(s)`}
                     aria-pressed={chave === diaSelecionado}
                     aria-current={chave === hoje ? 'date' : undefined}
                     onClick={() => selecionarDia(chave)}
                   >
-                    <span className="dia-numero">{dia}</span>
+                    <span className="dia-cabecalho">
+                      <span className="dia-numero">{dia}</span>
+                      {doDia.length > 0 && <span className="dia-total">{doDia.length}</span>}
+                    </span>
                     {doDia.slice(0, MAXIMO_POR_DIA).map((agenda) => (
                       <span className={`evento situacao ${agenda.situacao.toLowerCase()}`} key={agenda.id}>
-                        {agenda.hora.slice(0, 5)} {agenda.usuario_nome}
+                        <span className="evento-hora">{agenda.hora.slice(0, 5)}</span>
+                        <span className="evento-nome"> {agenda.usuario_nome}</span>
                       </span>
                     ))}
                     {restantes > 0 && <span className="evento-mais">+{restantes} mais</span>}
-                    {doDia.length > 0 && <span className="dia-total">{doDia.length}</span>}
                   </button>
                 );
               })}

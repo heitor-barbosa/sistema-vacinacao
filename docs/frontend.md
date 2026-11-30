@@ -102,14 +102,19 @@ Abra `http://127.0.0.1:5173/`. A porta é fixa para corresponder à configuraç�
 
 ## As telas
 
-O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas) e Cadastros (Pacientes, Vacinas, Estoque e Alergias). Em telas estreitas, ele passa para o topo da página.
+O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas) e Cadastros (Pacientes, Vacinas, Estoque e Alergias). Em telas estreitas, ele passa para o topo da página. A logo SIGV, no topo do menu, leva ao Início no calendário do mês, inclusive quando a visão do dia está aberta, a pedido do responsável pelo projeto.
 
 ### Início
 
 - É a tela inicial e mostra o total de agendas de hoje, aguardando aplicação, realizadas e canceladas.
-- O calendário mensal apresenta uma prévia dos agendamentos de cada dia: horário e paciente de até três agendas, com a cor da situação, e a quantidade restante.
+- O calendário mensal apresenta uma prévia dos agendamentos de cada dia: horário e paciente de até três agendas, com a cor da situação, e a quantidade restante. O cabeçalho de cada dia mostra o número do dia e um contador com o total de agendamentos.
+- O calendário se adapta ao tamanho da janela, a pedido do responsável pelo projeto. O calendário mostra um resumo; o detalhe fica na visão do dia:
+  - **Altura:** as semanas do mês (5 ou 6) dividem o espaço livre abaixo do resumo, para que o mês inteiro apareça sem rolagem. Cada semana fica entre 2,8rem e 6,6rem. Em janelas muito baixas, a página volta a rolar.
+  - **Eventos que não cabem:** ficam ocultos inteiros, nunca cortados ao meio nem ao lado do número. Quando não cabe nenhum, o dia mostra só o número e o contador, que continua informando o total.
+  - **Dias estreitos** (até 8rem de largura): cada evento mostra só o horário, com a cor da situação, sem o nome do paciente. A regra usa *container queries* do CSS, ou seja, cada dia se adapta à própria largura.
+  - **Nomes completos:** ao clicar no dia, a visão do dia mostra todos os agendamentos por horário, sem cortes.
 - **‹** e **›** mudam o mês; **Hoje** volta ao mês atual. O dia atual fica destacado, considerando `America/Sao_Paulo`.
-- Ao selecionar um dia, o calendário se recolhe em uma versão compacta à esquerda e abre a visão do dia, organizada por horário, a pedido do responsável pelo projeto. Ela mostra as faixas das 7h às 18h e inclui outras horas quando há agendas fora desse período. No dia atual, a hora corrente fica destacada.
+- Ao selecionar um dia, o calendário se recolhe em uma versão compacta à esquerda e abre a visão do dia, organizada por horário, a pedido do responsável pelo projeto. Ela mostra as faixas das 7h às 18h e inclui outras horas quando há agendas fora desse período. No dia atual, a hora corrente fica destacada. Nos dois calendários, o mensal e o compacto, os dias anteriores a hoje aparecem acinzentados, mas continuam clicáveis para consulta.
 - Cada agenda aparece na faixa da sua hora, com horário, paciente, vacina, dose, situação, data da situação e observações; nas aplicadas, também o lote e sua validade. As agendas com situação Agendado têm os botões **Realizar** e **Cancelar agenda**, que dão baixa após uma confirmação. Ao realizar, a mensagem informa o lote escolhido pelo sistema.
 - Na visão do dia, **‹** e **›** mudam o dia, **Voltar ao mês** retorna ao calendário completo e **Gerenciar este dia** abre a tela Agendas filtrada pela data, onde também fica a exclusão.
 - Os dados vêm de `GET /api/agendas/`; o backend não foi alterado.
@@ -177,7 +182,7 @@ npm test
 npm run build
 ```
 
-Os 22 testes de frontend usam Vitest e React Testing Library com respostas controladas da API. Eles verificam os cadastros, as telas próprias de cadastro e consulta, os cards de vacina com as doses por lote, o estoque disponível e as reservas acima do estoque, a classificação da validade, a recusa ao excluir lote utilizado, zero ou várias alergias, consulta por paciente, criação das doses, estoque no agendamento e recusa por indisponibilidade, baixa com o lote aplicado, filtros, confirmações, exclusão, calendário, falhas de conexão e mensagens de validação. Não precisam de banco ou backend em execução e não substituem os testes das regras de negócio do Django.
+Os 23 testes de frontend usam Vitest e React Testing Library com respostas controladas da API. Eles verificam os cadastros, as telas próprias de cadastro e consulta, os cards de vacina com as doses por lote, o estoque disponível e as reservas acima do estoque, a classificação da validade, a recusa ao excluir lote utilizado, zero ou várias alergias, consulta por paciente, criação das doses, estoque no agendamento e recusa por indisponibilidade, baixa com o lote aplicado, filtros, confirmações, exclusão, calendário (inclusive dias passados e retorno pela logo), falhas de conexão e mensagens de validação. Não precisam de banco ou backend em execução e não substituem os testes das regras de negócio do Django.
 
 O build gera os arquivos em `frontend/dist/`, ignorados pelo Git. Para inspecionar o build localmente:
 

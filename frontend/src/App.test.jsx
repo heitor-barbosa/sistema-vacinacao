@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App.jsx';
 import { requisicao } from './api.js';
-import { dataHoje } from './utils.js';
+import { dataHoje, diasDoCalendario } from './utils.js';
 
 vi.mock('./api.js', () => ({ requisicao: vi.fn() }));
 
@@ -440,10 +440,17 @@ describe('telas essenciais', () => {
     ];
     render(<App />);
     const calendario = await screen.findByRole('region', { name: 'Calendário de agendamentos' });
+    // A altura de cada semana depende do número de semanas do mês, informado ao CSS.
+    const [ano, mes] = hoje.split('-').map(Number);
+    const semanas = Math.ceil(diasDoCalendario(ano, mes - 1).length / 7);
+    expect(calendario.querySelector('.calendario-grade').style.getPropertyValue('--semanas')).toBe(String(semanas));
     expect(requisicao).toHaveBeenCalledWith('/agendas/', expect.any(Object));
     expect(screen.queryByRole('region', { name: 'Agendamentos do dia' })).toBeNull();
     const celula = within(calendario).getByRole('button', { name: new RegExp(`^${dia} de .*: 2 agendamento`) });
     expect(celula.getAttribute('aria-current')).toBe('date');
+    // O cabeçalho do dia mantém o número e o total; o horário e o nome ficam em partes separadas do evento.
+    expect(celula.querySelector('.dia-cabecalho').textContent).toBe(`${dia}2`);
+    expect(within(celula).getByText('09:30').className).toBe('evento-hora');
     expect(screen.getByRole('region', { name: 'Resumo das agendas' }).textContent).toContain('2Agendas de hoje');
 
     await user.click(celula);
@@ -479,5 +486,26 @@ describe('telas essenciais', () => {
     await screen.findByRole('table');
     expect(requisicao).toHaveBeenCalledWith(`/agendas/?data=${hoje}`, expect.any(Object));
     expect(within(screen.getByRole('region', { name: 'Filtros de agendas' })).getByLabelText('Data').value).toBe(hoje);
+  });
+
+  it('marca os dias passados, que continuam acessíveis, e volta ao mês pela logo', async () => {
+    const user = userEvent.setup();
+    const dia = Number(dataHoje().split('-')[2]);
+    render(<App />);
+    const calendario = await screen.findByRole('region', { name: 'Calendário de agendamentos' });
+    const celulaDeHoje = within(calendario).getByRole('button', { name: new RegExp(`^${dia} de `) });
+    expect(celulaDeHoje.className).not.toContain('passado');
+
+    await user.click(celulaDeHoje);
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    const diaPassado = within(calendario).getByRole('button', { name: /^1 de / });
+    expect(diaPassado.className).toContain('passado');
+    await user.click(diaPassado);
+    expect(diaPassado.getAttribute('aria-pressed')).toBe('true');
+
+    await user.click(screen.getByRole('button', { name: 'SIGV: voltar ao calendário do mês' }));
+    const mes = await screen.findByRole('region', { name: 'Calendário de agendamentos' });
+    expect(mes.className).not.toContain('compacto');
+    expect(screen.queryByRole('region', { name: 'Agendamentos do dia' })).toBeNull();
   });
 });
