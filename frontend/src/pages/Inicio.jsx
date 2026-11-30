@@ -173,7 +173,7 @@ export default function Inicio({ verDia }) {
                 return (
                   <button
                     key={chave}
-                    className="dia"
+                    className={chave < hoje ? 'dia passado' : 'dia'}
                     aria-label={`${dia} de ${nomeDoMes}: ${doDia.length} agendamento(s)`}
                     aria-pressed={chave === diaSelecionado}
                     aria-current={chave === hoje ? 'date' : undefined}

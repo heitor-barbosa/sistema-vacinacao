@@ -418,4 +418,25 @@ describe('telas essenciais', () => {
     expect(requisicao).toHaveBeenCalledWith(`/agendas/?data=${hoje}`, expect.any(Object));
     expect(within(screen.getByRole('region', { name: 'Filtros de agendas' })).getByLabelText('Data').value).toBe(hoje);
   });
+
+  it('marca os dias passados, que continuam acessíveis, e volta ao mês pela logo', async () => {
+    const user = userEvent.setup();
+    const dia = Number(dataHoje().split('-')[2]);
+    render(<App />);
+    const calendario = await screen.findByRole('region', { name: 'Calendário de agendamentos' });
+    const celulaDeHoje = within(calendario).getByRole('button', { name: new RegExp(`^${dia} de `) });
+    expect(celulaDeHoje.className).not.toContain('passado');
+
+    await user.click(celulaDeHoje);
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    const diaPassado = within(calendario).getByRole('button', { name: /^1 de / });
+    expect(diaPassado.className).toContain('passado');
+    await user.click(diaPassado);
+    expect(diaPassado.getAttribute('aria-pressed')).toBe('true');
+
+    await user.click(screen.getByRole('button', { name: 'SIGV: voltar ao calendário do mês' }));
+    const mes = await screen.findByRole('region', { name: 'Calendário de agendamentos' });
+    expect(mes.className).not.toContain('compacto');
+    expect(screen.queryByRole('region', { name: 'Agendamentos do dia' })).toBeNull();
+  });
 });

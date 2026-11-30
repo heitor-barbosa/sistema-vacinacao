@@ -11,7 +11,8 @@ button.perigo { color: #9c2b28; border-color: #d8b9b8; }
 :focus-visible { outline: 3px solid #167cba; outline-offset: 3px; }
 .aplicacao { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; }
 .menu-lateral { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 1.4rem 1rem; background: #203e4b; color: #fff; }
-.marca { display: flex; align-items: center; gap: .7rem; padding: 0 .6rem; }
+.marca { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .3rem .6rem; border: 0; border-radius: 6px; background: transparent; color: inherit; text-align: left; }
+.marca:hover:not(:disabled) { background: #2c4d5c; }
 .marca-logo { flex-shrink: 0; width: 44px; height: 44px; }
 .marca-nome { display: block; font-size: 1.35rem; font-weight: 700; letter-spacing: .08em; line-height: 1.1; }
 .marca-descricao { display: block; margin-top: .15rem; color: #a9c0ca; font-size: .72rem; line-height: 1.3; }
@@ -121,6 +122,10 @@ dd { margin: .2rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 .calendario.compacto .calendario-semana { padding: .1rem 0; font-size: .75rem; }
 .calendario.compacto .dia { min-height: 2.6rem; align-items: center; padding: .15rem 0; }
 .calendario.compacto .dia-numero { align-self: center; }
+/* Os dias anteriores a hoje ficam acinzentados nos dois calendários, mas continuam clicáveis. */
+.dia.passado { background: #f4f6f7; color: #8a9aa3; }
+.dia.passado .dia-total { background: #e3e9ec; color: #6b7d86; }
+.calendario.compacto .dia.passado .dia-total { background: #9fb0b8; }
 .calendario.compacto .evento.situacao, .calendario.compacto .evento-mais { display: none; }
 .calendario.compacto .dia-cabecalho { flex-direction: column; gap: 2px; }
 .calendario.compacto .dia-total { display: block; min-width: 0; padding: 0; width: .4rem; height: .4rem; border-radius: 50%; background: #12685d; font-size: 0; }
