@@ -34,20 +34,36 @@ function reservasAcimaDoEstoque(vacina) {
   return vacina.doses_reservadas > vacina.estoque_lotes;
 }
 
+// Texto com singular ou plural conforme a quantidade, como "1 lote" e "2 lotes".
+function quantidade(valor, singular, plural) {
+  return `${valor} ${valor === 1 ? singular : plural}`;
+}
+
+// No card, cada número do estoque vira uma tag própria; os avisos de validade e reserva ficam em uma segunda linha.
 function CartaoVacina({ vacina, lotes, abrir }) {
   const validades = contarValidades(lotes);
+  const temAvisos = reservasAcimaDoEstoque(vacina) || validades.venceEmBreve > 0 || validades.vencidos > 0;
   return (
     <button className="cartao-vacina" onClick={abrir}>
       <span className="cartao-vacina-titulo">{vacina.titulo}</span>
       <span className="cartao-vacina-doses">{vacina.estoque_disponivel}</span>
       <span className="cartao-vacina-legenda">doses disponíveis</span>
-      <span className="cartao-vacina-lotes">{textoDoEstoque(vacina)}</span>
-      <span className="cartao-vacina-lotes">
-        {lotes.length ? `${lotes.length} lote(s)` : 'Nenhum lote cadastrado'}
+      <span className="tags">
+        <span className="tag valido" title="Doses dos lotes dentro da validade">
+          {quantidade(vacina.estoque_lotes, 'dose em lotes válidos', 'doses em lotes válidos')}
+        </span>
+        <span className="tag reservado" title="Doses reservadas por agendamentos com situação Agendado">
+          {quantidade(vacina.doses_reservadas, 'dose reservada', 'doses reservadas')}
+        </span>
+        <span className="tag" title="Lotes cadastrados para a vacina, inclusive os vencidos">
+          {lotes.length ? quantidade(lotes.length, 'lote', 'lotes') : 'Nenhum lote cadastrado'}
+        </span>
       </span>
-      {reservasAcimaDoEstoque(vacina) && <span className="situacao vencido">Reservas acima do estoque</span>}
-      {validades.venceEmBreve > 0 && <span className="situacao vence-em-breve">{validades.venceEmBreve} vence(m) em breve</span>}
-      {validades.vencidos > 0 && <span className="situacao vencido">{validades.vencidos} vencido(s)</span>}
+      {temAvisos && <span className="tags">
+        {reservasAcimaDoEstoque(vacina) && <span className="tag vencido">Reservas acima do estoque</span>}
+        {validades.venceEmBreve > 0 && <span className="tag vence-em-breve">{quantidade(validades.venceEmBreve, 'lote vence em breve', 'lotes vencem em breve')}</span>}
+        {validades.vencidos > 0 && <span className="tag vencido">{quantidade(validades.vencidos, 'lote vencido', 'lotes vencidos')}</span>}
+      </span>}
     </button>
   );
 }

@@ -2,6 +2,7 @@ import Confirmacao from '../components/Confirmacao.jsx';
 import { useEffect, useState } from 'react';
 import { requisicao } from '../api.js';
 import { dataHoje, formatarData, mensagemDaBaixa, PERIODICIDADES, textoDoLote } from '../utils.js';
+import AnalisePaciente from '../components/AnalisePaciente.jsx';
 import Detalhes from '../components/Detalhes.jsx';
 import Mensagens from '../components/Mensagens.jsx';
 
@@ -117,6 +118,9 @@ export default function Agendas({ usuarioInicial, dataInicial }) {
   }
 
   const vacinaSelecionada = vacinas.find((vacina) => String(vacina.id) === vacinaId);
+  // A análise só aparece filtrando apenas pelo paciente, para considerar todas as agendas dele.
+  const pacienteFiltrado = pacientes.find((paciente) => String(paciente.id) === filtros.usuario);
+  const mostrarAnalise = !carregando && pacienteFiltrado && !filtros.data && !filtros.situacao && agendas.length > 0;
   const mensagens = <Mensagens erro={erro} sucesso={sucesso} carregando={carregando} tentarNovamente={() => setAtualizacao((valor) => valor + 1)} />;
 
   if (novo) {
@@ -196,6 +200,7 @@ export default function Agendas({ usuarioInicial, dataInicial }) {
         Situação: detalhes.situacao, 'Data da situação': formatarData(detalhes.data_situacao),
         'Lote aplicado': textoDoLote(detalhes), Observações: detalhes.observacoes,
       }} />}
+      {mostrarAnalise && <AnalisePaciente nome={pacienteFiltrado.nome} agendas={agendas} />}
       {!carregando && <div className="tabela-container">
         <table>
           <caption>Agendamentos encontrados</caption>
