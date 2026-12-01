@@ -84,10 +84,11 @@ dd { margin: .2rem 0 0; overflow-wrap: anywhere; white-space: pre-wrap; }
 /* Tags dos cards de estoque: uma por número (válidos, reservados, lotes) e outra linha para os avisos. */
 .tags { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .3rem; }
 .tag { padding: .15rem .55rem; border-radius: 999px; background: #edf2f4; color: #3d5664; font-size: .8rem; font-weight: 500; white-space: nowrap; }
-.tag.valido { background: #e8f5ec; color: #226439; }
+/* As tags também aparecem nos cards da visão do dia: realizado em verde e cancelado em vermelho. */
+.tag.valido, .tag.realizado { background: #e8f5ec; color: #226439; }
 .tag.reservado { background: #eaf1fa; color: #225d8f; }
 .tag.vence-em-breve { background: #fdf3e1; color: #7a4f06; }
-.tag.vencido { background: #f5eded; color: #8c3c38; }
+.tag.vencido, .tag.cancelado { background: #f5eded; color: #8c3c38; }
 .lista-lotes { display: flex; flex-direction: column; gap: .6rem; list-style: none; margin: 0; padding: 0; }
 .cartao-lote { display: flex; align-items: center; gap: 1rem; padding: .75rem 1rem; border: 1px solid #dce3e6; border-left: 4px solid #226439; border-radius: 5px; background: #fafcfd; }
 .cartao-lote.vence-em-breve { border-left-color: #c48a1b; }
@@ -183,8 +184,12 @@ h3.calendario-titulo { margin: 0 0 .4rem; font-size: .95rem; color: #203e4b; }
 .analise-bloco { display: flex; flex-direction: column; gap: .6rem; padding: 1rem; border: 1px solid #e3e9ec; border-radius: 6px; }
 .analise-bloco h3 { margin: 0; font-size: .95rem; color: #203e4b; }
 .analise-situacao { display: flex; align-items: center; gap: 1.25rem; flex-wrap: wrap; }
-.anel { display: grid; place-items: center; flex-shrink: 0; width: 7.5rem; height: 7.5rem; border-radius: 50%; }
-.anel span { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 5rem; height: 5rem; border-radius: 50%; background: #fff; color: #566b76; font-size: .75rem; }
+/* O gradiente do anel (--anel) fica no ::before, revelado em giro por uma máscara cujo ângulo (--anel-progresso)
+   vai de 0% a 100%. @property permite animar a variável; o centro (span) fica por cima e não é mascarado. */
+@property --anel-progresso { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+.anel { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 7.5rem; height: 7.5rem; border-radius: 50%; background: #e3e9ec; }
+.anel::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: var(--anel); mask: conic-gradient(#000 var(--anel-progresso), transparent 0); animation: girar-anel 1.2s ease-out; }
+.anel span { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 5rem; height: 5rem; border-radius: 50%; background: #fff; color: #566b76; font-size: .75rem; }
 .anel strong { color: #203e4b; font-size: 1.3rem; line-height: 1.1; }
 .legenda { display: flex; flex-direction: column; gap: .25rem; margin: 0; padding: 0; list-style: none; font-size: .88rem; }
 .legenda li { display: flex; align-items: center; gap: .4rem; }
@@ -194,10 +199,35 @@ h3.calendario-titulo { margin: 0 0 .4rem; font-size: .95rem; color: #203e4b; }
 .analise .legenda-cor.cancelado { background: var(--cor-cancelado); }
 /* Ondas: linhas finas por vacina, grade e eixos discretos. */
 .ondas { display: block; width: 100%; height: auto; overflow: visible; }
-.ondas-grade { stroke: #e3e9ec; stroke-width: 1; }
-.ondas-rotulo { fill: #566b76; font-size: 12px; }
-.ondas-linha { fill: none; stroke-width: 2.5; stroke-linecap: round; }
-.ondas-ponto { stroke: #fff; stroke-width: 2; }
+.ondas-grade { stroke: #e3e9ec; stroke-width: 1; animation: esmaecer .6s ease-out backwards; transition: filter .25s; }
+/* Com o cursor num ponto, o fundo (grade e linhas fora do destaque) fica desfocado; os rótulos dos eixos continuam nítidos. */
+.ondas.com-destaque .ondas-grade { filter: blur(1.5px); }
+.ondas-rotulo { fill: #566b76; font-size: 12px; animation: esmaecer .6s ease-out backwards; }
+/* Com pathLength="1", o traço inteiro mede 1: a linha se desenha levando o deslocamento de 1 a 0.
+   A duração (1,4s) é a mesma de DURACAO_DA_LINHA, usada no JSX para fazer cada ponto surgir junto com a linha. */
+.ondas-linha { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; animation: desenhar-linha 1.4s ease-in-out backwards; }
+.ondas-ponto { stroke: #fff; stroke-width: 2; cursor: pointer; transition: r .15s; transform-box: fill-box; transform-origin: center; animation: surgir-ponto .35s ease-out backwards; }
+@keyframes girar-anel { from { --anel-progresso: 0%; } }
+@keyframes desenhar-linha { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes surgir-ponto { from { opacity: 0; transform: scale(0); } }
+@keyframes esmaecer { from { opacity: 0; } }
+/* Com "reduzir movimento" ativado no sistema, os gráficos aparecem prontos (os números também, pelo JSX). */
+@media (prefers-reduced-motion: reduce) {
+  .analise *, .analise *::before { animation: none !important; transition: none !important; }
+}
+.ondas-ponto:focus { outline: none; }
+.ondas-ponto:focus-visible { stroke: #167cba; stroke-width: 3; }
+/* Faixa invisível sobre cada linha: recebe o cursor numa área de 16px, mais fácil de acertar que a linha de 2,5px. */
+.ondas-alvo { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; }
+/* O transform afasta as linhas sobrepostas sob o cursor e as devolve ao lugar, com transição suave. */
+.ondas-serie { transition: opacity .15s, transform .3s ease-out, filter .25s; }
+.ondas-serie.apagada { opacity: .35; filter: blur(2.5px); }
+.ondas-area { position: relative; }
+.ondas-tooltip { position: absolute; z-index: 1; display: flex; flex-direction: column; gap: .1rem; min-width: 12rem; padding: .5rem .7rem; border: 1px solid #dce3e6; border-radius: 6px; background: #fff; box-shadow: 0 4px 14px rgb(15 35 45 / 14%); font-size: .85rem; pointer-events: none; transform: translate(-50%, calc(-100% - 12px)); }
+.ondas-tooltip.a-esquerda { transform: translate(calc(-100% + 1rem), calc(-100% - 12px)); }
+.ondas-tooltip strong { display: flex; align-items: center; gap: .4rem; color: #203e4b; }
+.ondas-tooltip-vacina { display: flex; flex-direction: column; gap: .1rem; }
+.ondas-tooltip-vacina + .ondas-tooltip-vacina { margin-top: .35rem; padding-top: .35rem; border-top: 1px solid #e3e9ec; }
 .legenda-ondas { flex-direction: row; flex-wrap: wrap; gap: .35rem 1.25rem; }
 @media (max-width: 1100px) {
   .analise-grade { grid-template-columns: minmax(0, 1fr); }

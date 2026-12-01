@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { requisicao } from '../api.js';
-import { dataHoje, diasDoCalendario, formatarData, horaAtual, mensagemDaBaixa, textoDoLote } from '../utils.js';
+import { dataHoje, diasDoCalendario, formatarData, horaAtual, mensagemDaBaixa } from '../utils.js';
 import Confirmacao from '../components/Confirmacao.jsx';
 import Mensagens from '../components/Mensagens.jsx';
 
@@ -363,8 +363,12 @@ export default function Inicio({ verDia }) {
                             <span className={`situacao ${agenda.situacao.toLowerCase()}`}>{agenda.situacao}</span>
                           </div>
                           <span>{agenda.vacina_titulo} · dose {agenda.dose}</span>
-                          {agenda.data_situacao && <span className="ajuda">{agenda.situacao} em {formatarData(agenda.data_situacao)}</span>}
-                          {agenda.lote_numero && <span className="ajuda">Aplicada com o {textoDoLote(agenda)}</span>}
+                          {/* Data da baixa, lote e validade em tags, como nos cards do estoque. */}
+                          {agenda.data_situacao && <span className="tags">
+                            <span className={`tag ${agenda.situacao.toLowerCase()}`}>{agenda.situacao} em {formatarData(agenda.data_situacao)}</span>
+                            {agenda.lote_numero && <span className="tag" title="Lote usado na aplicação">Lote {agenda.lote_numero}</span>}
+                            {agenda.lote_numero && <span className="tag" title="Validade do lote usado na aplicação">Validade {formatarData(agenda.lote_validade)}</span>}
+                          </span>}
                           {agenda.observacoes && <span className="ajuda">Obs.: {agenda.observacoes}</span>}
                           {agenda.situacao === 'Agendado' && <div className="acoes">
                             <button onClick={() => setAcao({ agenda, situacao: 'Realizado' })} disabled={ocupado}>Realizar</button>

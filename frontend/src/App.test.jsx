@@ -297,6 +297,40 @@ describe('telas essenciais', () => {
     expect(filtros.getByRole('combobox', { name: 'Paciente' }).value).toBe('1');
   });
 
+  it('lista no tooltip todas as vacinas cujas linhas passam pelo mesmo ponto', async () => {
+    const user = userEvent.setup();
+    const base = { usuario: 1, usuario_nome: 'Maria', hora: '09:00:00', observacoes: '', dose: 1, situacao: 'Realizado' };
+    agendas = [
+      { ...base, id: 1, vacina: 1, vacina_titulo: 'Vacina mensal', data: '2020-03-05', data_situacao: '2020-03-05' },
+      { ...base, id: 2, vacina: 2, vacina_titulo: 'Vacina anual', data: '2020-03-20', data_situacao: '2020-03-20' },
+      { ...base, id: 3, vacina: 3, vacina_titulo: 'Vacina de reforço', data: '2020-05-02', data_situacao: '2020-05-02' },
+    ];
+    render(<App />);
+    await abrirPagina(user, 'Pacientes');
+    await user.click(screen.getByRole('button', { name: 'Ver agendamentos' }));
+    const ondas = await screen.findByRole('region', { name: 'Doses aplicadas por vacina' });
+
+    // As duas primeiras vacinas sobem no mesmo mês até o mesmo total: as linhas ficam sobrepostas.
+    await user.hover(within(ondas).getByLabelText('Vacina anual: Dose 1 aplicada em 20/03/2020'));
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.textContent).toContain('Vacina anualDose 1 aplicada em 20/03/2020');
+    expect(tooltip.textContent).toContain('Vacina mensalDose 1 aplicada em 05/03/2020');
+    expect(tooltip.textContent).not.toContain('Vacina de reforço');
+    expect(tooltip.textContent).toContain('Total aplicado em cada vacina: 1 dose(s)');
+    // As linhas do ponto continuam acesas e se afastam em leque, na ordem da legenda; a outra fica apagada e no lugar.
+    const series = [...ondas.querySelectorAll('.ondas-serie')];
+    expect(ondas.querySelectorAll('.ondas-serie.apagada')).toHaveLength(1);
+    expect(series.map((serie) => serie.style.transform)).toEqual(['translateY(-5px)', 'translateY(5px)', 'translateY(0px)']);
+    // O fundo do gráfico (grade e linhas apagadas) fica desfocado pelo CSS enquanto há destaque.
+    expect(ondas.querySelector('svg').getAttribute('class')).toBe('ondas com-destaque');
+
+    // Ao tirar o cursor, as linhas voltam à posição original.
+    await user.unhover(ondas.querySelector('svg'));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(series.map((serie) => serie.style.transform)).toEqual(['translateY(0px)', 'translateY(0px)', 'translateY(0px)']);
+    expect(ondas.querySelector('svg').getAttribute('class')).toBe('ondas');
+  });
+
   it('mostra a análise do paciente com situação, pontualidade e progresso por vacina', async () => {
     const user = userEvent.setup();
     const base = { usuario: 1, usuario_nome: 'Maria', hora: '09:00:00', observacoes: '' };
@@ -321,11 +355,23 @@ describe('telas essenciais', () => {
 
     // Ondas: uma linha por vacina tomada, com as doses aplicadas acumuladas; a vacina sem dose aplicada fica de fora.
     const ondas = within(analise).getByRole('region', { name: 'Doses aplicadas por vacina' });
-    expect(within(ondas).getByRole('img', { name: 'Vacina mensal: 2 dose(s) aplicada(s)' })).toBeTruthy();
+    expect(within(ondas).getByRole('group', { name: 'Vacina mensal: 2 dose(s) aplicada(s)' })).toBeTruthy();
     expect(ondas.querySelectorAll('.ondas-linha')).toHaveLength(1);
-    const pontos = [...ondas.querySelectorAll('.ondas-ponto title')].map((titulo) => titulo.textContent);
-    expect(pontos).toEqual(['Vacina mensal · jan/20: 1 dose(s) aplicada(s)', 'Vacina mensal · fev/20: 2 dose(s) aplicada(s)']);
+    const pontos = [...ondas.querySelectorAll('.ondas-ponto')];
+    expect(pontos.map((ponto) => ponto.getAttribute('aria-label'))).toEqual([
+      'Vacina mensal: Dose 1 aplicada em 10/01/2020', 'Vacina mensal: Dose 2 aplicada em 15/02/2020',
+    ]);
     expect(ondas.textContent).not.toContain('Vacina anual');
+
+    // Ao passar o cursor no ponto, o tooltip mostra a vacina, a data da aplicação e o total até ali.
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    await user.hover(pontos[1]);
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.textContent).toContain('Vacina mensal');
+    expect(tooltip.textContent).toContain('Dose 2 aplicada em 15/02/2020');
+    expect(tooltip.textContent).toContain('Total aplicado: 2 dose(s)');
+    await user.unhover(ondas.querySelector('svg'));
+    expect(screen.queryByRole('tooltip')).toBeNull();
 
     // Com outro filtro além do paciente, a lista fica parcial e a análise deixa de aparecer.
     await user.selectOptions(within(screen.getByRole('region', { name: 'Filtros de agendas' })).getByRole('combobox', { name: 'Situação' }), 'Realizado');
@@ -511,7 +557,10 @@ describe('telas essenciais', () => {
     expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Maria: Aplicação registrada com o lote L007, validade 31/03/2027.');
     expect(requisicao).toHaveBeenCalledWith('/agendas/1/baixa/', { method: 'POST', dados: { situacao: 'Realizado' } });
     expect(within(faixa09).queryByRole('button', { name: 'Realizar' })).toBeNull();
-    expect(faixa09.textContent).toContain('Aplicada com o lote L007, validade 31/03/2027');
+    // Data da baixa, lote e validade aparecem como tags no card.
+    const tags = [...faixa09.querySelectorAll('.tag')].map((tag) => tag.textContent);
+    expect(tags).toEqual([`Realizado em ${hoje.split('-').reverse().join('/')}`, 'Lote L007', 'Validade 31/03/2027']);
+    expect(faixa09.querySelector('.tag').className).toBe('tag realizado');
 
     await user.click(screen.getByRole('button', { name: 'Próximo dia' }));
     expect(visaoDoDia.textContent).toContain('0 agendamento(s)');
