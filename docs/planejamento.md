@@ -105,6 +105,7 @@ Estas questões não estão definidas no documento do SIGV nem na sugestão do p
 | D18 | ~~Na baixa Realizado, o lote é escolhido pelo sistema (vencimento mais próximo) ou pelo profissional?~~ **Decidida em 17/11/2026:** pelo sistema, escolhendo o lote válido que vence primeiro, o que permite controlar a validade. O estoque só diminui na confirmação da aplicação. | Fase 1 e Fase 7 |
 | D19 | ~~A baixa Realizado pode ser recusada por falta de estoque, alterando o comportamento atual do Item 5?~~ **Decidida em 30/11/2026:** sim; a agenda continua Agendado. Na mesma data, o responsável decidiu que somente agendas Agendado recebem baixa, para evitar desconto duplicado. | Fase 1 |
 | D24 | ~~Como considerar a validade dos lotes nas datas futuras das doses: verificar o estoque somente na data da primeira dose ou em cada data de dose?~~ **Decidida em 27/11/2026:** somente na data da primeira dose; se os lotes vencerem antes das doses seguintes, a falta aparece na baixa. | Fase 1 |
+| D25 | ~~O que acontece quando o paciente não comparece?~~ **Decidida em 02/12/2026:** 30 minutos após o horário, a agenda é cancelada automaticamente e a reserva volta ao estoque (RN21). | Fase 1 |
 
 As decisões D16, D17, D20, D21, D22 e D23 foram retiradas em 23/11/2026 por tratarem das funcionalidades removidas. Os demais identificadores foram mantidos para preservar as referências.
 
