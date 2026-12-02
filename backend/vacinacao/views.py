@@ -13,7 +13,7 @@ from .serializers import (
     LoteSerializer,
     VacinaSerializer,
 )
-from .services import criar_agendas, dar_baixa
+from .services import cancelar_agendas_sem_comparecimento, criar_agendas, dar_baixa
 
 
 def get_agendas_queryset(parametros):
@@ -21,6 +21,7 @@ def get_agendas_queryset(parametros):
     serializer.is_valid(raise_exception=True)
     filtros = serializer.validated_data
 
+    cancelar_agendas_sem_comparecimento()
     agendas = Agenda.objects.select_related("usuario", "vacina", "lote")
 
     if "data" in filtros:
@@ -44,14 +45,24 @@ def get_agendas_queryset(parametros):
     return agendas
 
 
+def get_vacinas_queryset():
+    # O estoque exibido com a vacina já desconsidera as reservas de quem não compareceu (RN21).
+    cancelar_agendas_sem_comparecimento()
+    return Vacina.objects.all()
+
+
 class VacinaListCreateAPIView(generics.ListCreateAPIView):
-    queryset = Vacina.objects.all()
     serializer_class = VacinaSerializer
+
+    def get_queryset(self):
+        return get_vacinas_queryset()
 
 
 class VacinaDetailAPIView(generics.RetrieveDestroyAPIView):
-    queryset = Vacina.objects.all()
     serializer_class = VacinaSerializer
+
+    def get_queryset(self):
+        return get_vacinas_queryset()
 
 
 class LoteListCreateAPIView(generics.ListCreateAPIView):
@@ -102,8 +113,11 @@ class AgendaListCreateAPIView(generics.ListCreateAPIView):
 
 
 class AgendaDetailAPIView(generics.RetrieveDestroyAPIView):
-    queryset = Agenda.objects.select_related("usuario", "vacina", "lote")
     serializer_class = AgendaSerializer
+
+    def get_queryset(self):
+        cancelar_agendas_sem_comparecimento()
+        return Agenda.objects.select_related("usuario", "vacina", "lote")
 
 
 class AgendaHojeAPIView(generics.ListAPIView):

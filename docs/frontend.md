@@ -34,6 +34,7 @@ frontend/
     ├── utils.js
     ├── styles.css
     ├── components/
+    │   ├── AnalisePaciente.jsx
     │   ├── Confirmacao.jsx
     │   ├── Detalhes.jsx
     │   └── Mensagens.jsx
@@ -46,7 +47,7 @@ frontend/
         └── Alergias.jsx
 ```
 
-Os três componentes compartilhados cuidam apenas de confirmações, consulta dos dados completos e mensagens. Cada tela possui seu formulário explícito. As regras de geração das doses e mudança de situação permanecem no backend.
+Os componentes cuidam de confirmações, consulta dos dados completos, mensagens e da análise do paciente na tela Agendas. Cada tela possui seu formulário explícito. As regras de geração das doses e mudança de situação permanecem no backend.
 
 ## Pré-requisitos
 
@@ -102,21 +103,22 @@ Abra `http://127.0.0.1:5173/`. A porta é fixa para corresponder à configuraç�
 
 ## As telas
 
-O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas) e Cadastros (Pacientes, Vacinas, Estoque e Alergias). Em telas estreitas, ele passa para o topo da página. A logo SIGV, no topo do menu, leva ao Início no calendário do mês, inclusive quando a visão do dia está aberta, a pedido do responsável pelo projeto.
+O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas) e Cadastros (Pacientes, Vacinas, Estoque e Alergias). Em telas estreitas, ele passa para o topo da página. A logo SIGV, no topo do menu, leva ao Início na visualização Mês, inclusive quando outra visualização está aberta, a pedido do responsável pelo projeto.
 
 ### Início
 
 - É a tela inicial e mostra o total de agendas de hoje, aguardando aplicação, realizadas e canceladas.
-- O calendário mensal apresenta uma prévia dos agendamentos de cada dia: horário e paciente de até três agendas, com a cor da situação, e a quantidade restante. O cabeçalho de cada dia mostra o número do dia e um contador com o total de agendamentos.
-- O calendário se adapta ao tamanho da janela, a pedido do responsável pelo projeto. O calendário mostra um resumo; o detalhe fica na visão do dia:
+- O calendário segue a organização do Google Agenda, a pedido do responsável pelo projeto. Uma barra no topo traz, à esquerda, o título do período exibido seguido de **‹** e **›**, com o total de agendamentos nesse período logo abaixo; à direita, **Hoje** ao lado do seletor **Visualização**, com as opções **Dia**, **Semana**, **Mês** e **Ano**. A tela sempre abre em **Mês**, no mês atual. Como no Google Agenda, **Hoje** e o seletor têm formato de pílula, e as setas são ícones redondos sem borda. A pedido do responsável pelo projeto, o formato de pílula do **Hoje** foi adotado em todos os botões do sistema (como **Novo paciente**, **Nova vacina**, **Novo lote**, **Nova alergia** e as ações das tabelas), mantendo as cores de cada tipo; o menu lateral, os dias do calendário e os cards de vacina mantêm a forma própria.
+- **‹** e **›** avançam ou voltam um dia, uma semana, um mês ou um ano, conforme a visualização. **Hoje** volta à data atual, mantendo a visualização. O dia atual fica destacado, considerando `America/Sao_Paulo`, e os dias anteriores a hoje aparecem acinzentados, mas continuam clicáveis para consulta.
+- Em **Mês**, **Semana** e **Ano**, clicar em um dia abre a visualização **Dia** desse dia.
+- **Mês:** apresenta uma prévia dos agendamentos de cada dia: horário e paciente de até três agendas, com a cor da situação, e a quantidade restante. O cabeçalho de cada dia mostra o número do dia e um contador com o total de agendamentos. A grade se adapta ao tamanho da janela:
   - **Altura:** as semanas do mês (5 ou 6) dividem o espaço livre abaixo do resumo, para que o mês inteiro apareça sem rolagem. Cada semana fica entre 2,8rem e 6,6rem. Em janelas muito baixas, a página volta a rolar.
   - **Eventos que não cabem:** ficam ocultos inteiros, nunca cortados ao meio nem ao lado do número. Quando não cabe nenhum, o dia mostra só o número e o contador, que continua informando o total.
   - **Dias estreitos** (até 8rem de largura): cada evento mostra só o horário, com a cor da situação, sem o nome do paciente. A regra usa *container queries* do CSS, ou seja, cada dia se adapta à própria largura.
-  - **Nomes completos:** ao clicar no dia, a visão do dia mostra todos os agendamentos por horário, sem cortes.
-- **‹** e **›** mudam o mês; **Hoje** volta ao mês atual. O dia atual fica destacado, considerando `America/Sao_Paulo`.
-- Ao selecionar um dia, o calendário se recolhe em uma versão compacta à esquerda e abre a visão do dia, organizada por horário, a pedido do responsável pelo projeto. Ela mostra as faixas das 7h às 18h e inclui outras horas quando há agendas fora desse período. No dia atual, a hora corrente fica destacada. Nos dois calendários, o mensal e o compacto, os dias anteriores a hoje aparecem acinzentados, mas continuam clicáveis para consulta.
-- Cada agenda aparece na faixa da sua hora, com horário, paciente, vacina, dose, situação, data da situação e observações; nas aplicadas, também o lote e sua validade. As agendas com situação Agendado têm os botões **Realizar** e **Cancelar agenda**, que dão baixa após uma confirmação. Ao realizar, a mensagem informa o lote escolhido pelo sistema.
-- Na visão do dia, **‹** e **›** mudam o dia, **Voltar ao mês** retorna ao calendário completo e **Gerenciar este dia** abre a tela Agendas filtrada pela data, onde também fica a exclusão.
+- **Semana:** mostra os sete dias, de domingo a sábado, em colunas, e as horas em linhas, das 7h às 18h, incluindo outras horas quando há agendas fora desse período. Cada agenda aparece na sua hora e no seu dia, com horário e paciente na cor da situação (só o horário se a coluna for estreita). No dia atual, a hora corrente fica destacada.
+- **Ano:** mostra os doze meses em calendários compactos, com um ponto nos dias que têm agendamentos.
+- **Dia:** um minicalendário compacto do mês fica à esquerda, com o dia selecionado destacado e setas **‹ ›** que trocam só o mês exibido nele, sem mudar o dia aberto, e a visão do dia por horário à direita. Ela mostra as faixas das 7h às 18h e inclui outras horas quando há agendas fora desse período. No dia atual, a hora corrente fica destacada.
+- Na visão **Dia**, cada agenda aparece na faixa da sua hora, com horário, paciente, vacina, dose, situação e observações. A data da situação aparece em uma tag, a pedido do responsável pelo projeto: **Realizado em** em verde ou **Cancelado em** em vermelho; nas aplicadas, o lote e a sua validade aparecem em duas tags próprias (**Lote** e **Validade**). As agendas com situação Agendado têm os botões **Realizar** e **Cancelar agenda**, que dão baixa após uma confirmação. Ao realizar, a mensagem informa o lote escolhido pelo sistema. **Gerenciar este dia** abre a tela Agendas filtrada pela data, onde também fica a exclusão.
 - Os dados vêm de `GET /api/agendas/`; o backend não foi alterado.
 
 ### Agendas
@@ -132,12 +134,17 @@ O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas)
 - **Consultar** mostra os dados completos, inclusive observações, data da situação e, nas agendas realizadas, o lote aplicado com sua validade.
 - Agendas com situação Agendado oferecem **Realizar** e **Cancelar agenda**, com confirmação. A data da situação e o lote são definidos pelo backend. Ao realizar, a mensagem informa o lote usado: *"Aplicação registrada com o lote {número}, validade {data}."* Se não houver lote válido, a mensagem de recusa da API é exibida e a agenda continua Agendado.
 - **Excluir** remove somente a agenda selecionada, preservando as outras doses.
+- **Análise do paciente:** quando a lista está filtrada apenas por um paciente, como ao clicar em **Ver agendamentos** na tela Pacientes, um card horizontal acima da tabela resume os agendamentos dele em dois gráficos lado a lado, a pedido do responsável pelo projeto. Com outro filtro (data ou situação), a lista fica parcial e o card não aparece.
+  - **Situação dos agendamentos:** anel dividido em realizadas, agendadas e canceladas, com a taxa de cancelamento no centro e a legenda com quantidades e porcentagens.
+  - **Doses aplicadas por vacina:** gráfico de ondas com uma linha suave para cada vacina já tomada. O eixo horizontal mostra os meses, do mês anterior à primeira dose aplicada até o mês atual, e o vertical, o total de doses aplicadas acumuladas, contadas pela data da situação das agendas Realizado. Ao passar o cursor sobre uma linha, ela fica em destaque, o fundo do gráfico (grade e demais linhas) fica desfocado e esmaecido, com os rótulos dos eixos nítidos, e um tooltip mostra a vacina, a dose e a data da aplicação mais próxima do cursor, com o total aplicado até ali. Quando várias vacinas tiveram dose no mesmo mês e chegaram ao mesmo total, as linhas ficam sobrepostas no mesmo ponto; nesse caso, enquanto o cursor está no ponto, essas linhas se afastam na vertical, em leque e na ordem da legenda, para que cada cor fique visível, e voltam ao lugar quando o cursor sai. O tooltip lista todas elas na mesma ordem, cada uma com a data da sua aplicação. Cada mês com dose aplicada tem um ponto, que também pode receber foco pelo teclado (Tab) e mostra o mesmo tooltip. A legenda informa a cor e o total de cada vacina. As cores são fixas e não se repetem, por isso o gráfico mostra até 8 vacinas e avisa quando houver outras.
+  - **Animação de abertura:** ao abrir a análise, o anel se preenche em giro, as linhas das ondas se desenham da esquerda para a direita, uma após a outra, com os pontos surgindo quando a linha chega a eles, os eixos aparecem gradualmente e os números (porcentagem do anel e valores das legendas) sobem de 0 até o valor final. Com a opção "reduzir movimento" ativada no sistema operacional, tudo aparece pronto. As animações usam CSS (`@property`, máscara e `stroke-dashoffset`); só a contagem dos números usa `requestAnimationFrame`.
+  - Os cálculos são feitos no frontend, a partir da lista já carregada, e os gráficos usam apenas CSS e SVG; o backend não foi alterado.
 
 ### Pacientes
 
 - **Novo paciente** abre uma tela própria de cadastro, com todos os campos exigidos, sexo e UF em seletores e alergias em caixas de seleção opcionais.
 - **Consultar** abre uma tela própria com todos os dados cadastrados e os nomes das alergias.
-- **Ver agendamentos** abre a tela Agendas com o filtro `usuario`, sem restringir a data.
+- **Ver agendamentos** abre a tela Agendas com o filtro `usuario`, sem restringir a data, com a análise do paciente acima da lista.
 - A exclusão pede confirmação e informa que todas as agendas do paciente também serão removidas.
 
 ### Vacinas
@@ -150,7 +157,7 @@ O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas)
 
 ### Estoque
 
-- Cada vacina aparece em um card com as doses disponíveis em destaque, as doses em lotes válidos, as doses reservadas, a quantidade de lotes e avisos de lotes que vencem em breve ou estão vencidos. Os valores de estoque vêm da API (`estoque_lotes`, `doses_reservadas` e `estoque_disponivel`), calculados para a data atual (RN03, RN04).
+- Cada vacina aparece em um card com as doses disponíveis em destaque. Abaixo, a pedido do responsável pelo projeto, cada número fica em uma tag própria, com o nome por extenso e uma explicação ao passar o mouse: doses em lotes válidos (verde), doses reservadas (azul) e quantidade de lotes (cinza). Os avisos ficam em uma segunda linha de tags: lotes que vencem em breve (amarelo), lotes vencidos e reservas acima do estoque (vermelho). Os valores de estoque vêm da API (`estoque_lotes`, `doses_reservadas` e `estoque_disponivel`), calculados para a data atual (RN03, RN04).
 - Quando as reservas passam das doses em lotes válidos, o que acontece se lotes vencerem depois dos agendamentos, o card mostra **Reservas acima do estoque** e a tela da vacina explica que as aplicações sem lote válido serão recusadas na baixa.
 - Ao clicar no card, abre-se uma tela própria da vacina, separada dos cards, com o resumo do estoque e todos os dados de cada lote: número, fabricante, validade, classificação e quantidade de doses. Os lotes seguem a ordem de validade devolvida pela API, e a classificação é calculada pelo backend: **Válido**, **Vence em breve** (até 30 dias) ou **Vencido** (RN20).
 - **Novo lote** também abre uma tela própria, que solicita vacina, número do lote, fabricante, validade e quantidade de doses. Aberta a partir de uma vacina, ela já vem com essa vacina escolhida. É necessário ter pelo menos uma vacina cadastrada. Depois do cadastro, abre-se a tela da vacina do lote; **Cancelar** volta à tela anterior.
@@ -182,7 +189,7 @@ npm test
 npm run build
 ```
 
-Os 23 testes de frontend usam Vitest e React Testing Library com respostas controladas da API. Eles verificam os cadastros, as telas próprias de cadastro e consulta, os cards de vacina com as doses por lote, o estoque disponível e as reservas acima do estoque, a classificação da validade, a recusa ao excluir lote utilizado, zero ou várias alergias, consulta por paciente, criação das doses, estoque no agendamento e recusa por indisponibilidade, baixa com o lote aplicado, filtros, confirmações, exclusão, calendário (inclusive dias passados e retorno pela logo), falhas de conexão e mensagens de validação. Não precisam de banco ou backend em execução e não substituem os testes das regras de negócio do Django.
+Os 26 testes de frontend usam Vitest e React Testing Library com respostas controladas da API. Eles verificam os cadastros, as telas próprias de cadastro e consulta, os cards de vacina com as doses por lote, o estoque disponível e as reservas acima do estoque, a classificação da validade, a recusa ao excluir lote utilizado, zero ou várias alergias, consulta por paciente e sua análise, criação das doses, estoque no agendamento e recusa por indisponibilidade, baixa com o lote aplicado, filtros, confirmações, exclusão, calendário nas visualizações Dia, Semana, Mês e Ano (inclusive dias passados e retorno pela logo), falhas de conexão e mensagens de validação. Não precisam de banco ou backend em execução e não substituem os testes das regras de negócio do Django.
 
 O build gera os arquivos em `frontend/dist/`, ignorados pelo Git. Para inspecionar o build localmente:
 

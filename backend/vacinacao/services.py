@@ -1,16 +1,33 @@
+from datetime import timedelta
+
 from dateutil.relativedelta import relativedelta
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import F, Q, Sum
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.exceptions import APIException, ValidationError
 
 from .models import Agenda, Lote, Vacina
 
+# Tempo após o horário da agenda para considerar que o paciente não compareceu (RN21).
+TOLERANCIA_COMPARECIMENTO = timedelta(minutes=30)
+
 
 class VacinaIndisponivel(APIException):
     status_code = status.HTTP_409_CONFLICT
     default_code = "vacina_indisponivel"
+
+
+def cancelar_agendas_sem_comparecimento():
+    # Agenda Agendado com 30 minutos de atraso vira Cancelado e libera a reserva (RN21, RN07).
+    # A data da situação é a do agendamento, pois a verificação acontece na próxima consulta.
+    limite = timezone.localtime() - TOLERANCIA_COMPARECIMENTO
+    dias_anteriores = Q(data__lt=limite.date())
+    mesmo_dia_vencido = Q(data=limite.date(), hora__lte=limite.time())
+
+    agendas_vencidas = Agenda.objects.filter(situacao=Agenda.Situacao.AGENDADO)
+    agendas_vencidas = agendas_vencidas.filter(dias_anteriores | mesmo_dia_vencido)
+    agendas_vencidas.update(situacao=Agenda.Situacao.CANCELADO, data_situacao=F("data"))
 
 
 def calcular_estoque(vacina, data):
@@ -56,6 +73,7 @@ def criar_agendas(*, usuario, vacina, data, hora, observacoes=""):
     # Bloqueia os lotes da vacina até o fim da transação. Assim, agendamentos simultâneos
     # da mesma vacina são feitos um de cada vez e não reservam as mesmas doses.
     list(Lote.objects.select_for_update().filter(vacina=vacina))
+    cancelar_agendas_sem_comparecimento()
 
     # O estoque disponível na data da primeira dose precisa cobrir todas as doses (RN05, D14 e D24).
     estoque = calcular_estoque(vacina, data)
@@ -95,6 +113,9 @@ def consumir_lote(vacina, data):
 
 @transaction.atomic
 def dar_baixa(agenda, situacao):
+    # Após a tolerância, a agenda já foi cancelada por não comparecimento e não recebe baixa (RN21).
+    cancelar_agendas_sem_comparecimento()
+
     # Bloqueia a agenda e relê sua situação: duas baixas da mesma agenda não descontam o estoque duas vezes.
     agenda = Agenda.objects.select_for_update().get(pk=agenda.pk)
     if agenda.situacao != Agenda.Situacao.AGENDADO:
