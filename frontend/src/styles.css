@@ -41,6 +41,20 @@ input, select, textarea { width: 100%; min-width: 0; border: 1px solid #d6dfe4; 
 input:hover, select:hover, textarea:hover { border-color: #b7c6ce; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: #12685d; background-color: #fff; box-shadow: 0 0 0 3px rgb(18 104 93 / 14%); }
 select { appearance: none; padding-right: 2.3rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23667b86' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .8rem center; background-size: 11px 7px; }
+/* Lista aberta dos selects no visual da aplicação (navegadores com select customizável; os demais mantêm a lista nativa). */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { cursor: pointer; }
+  select::picker-icon { display: none; }
+  ::picker(select) { margin-top: .35rem; padding: .3rem; max-height: 18rem; border: 1px solid #d6dfe4; border-radius: 10px; background: #fff; box-shadow: 0 12px 28px rgb(36 54 64 / 14%); transition: opacity .15s, translate .15s; }
+  @starting-style { select:open::picker(select) { opacity: 0; translate: 0 -4px; } }
+  option { gap: .6rem; padding: .45rem .75rem; border-radius: 6px; color: #243640; font-size: .95rem; font-weight: 400; cursor: pointer; }
+  option:hover, option:focus-visible { outline: none; background: #edf3f4; }
+  option:checked { background: rgb(18 104 93 / 10%); color: #12685d; font-weight: 600; }
+  option::checkmark { order: 1; margin-left: auto; color: #12685d; }
+  option:disabled { color: #8a9aa2; cursor: default; }
+  option:disabled:hover { background: transparent; }
+}
 textarea { min-height: 90px; resize: vertical; }
 .campo-inteiro { grid-column: 1 / -1; }
 .acoes-formulario { display: flex; gap: .6rem; grid-column: 1 / -1; margin-top: .5rem; }
