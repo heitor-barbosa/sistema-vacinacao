@@ -1,5 +1,6 @@
 from datetime import timedelta
 
+from django.contrib.auth.models import User
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -8,6 +9,8 @@ from .models import Alergia, Usuario
 
 class UsuariosAPITests(APITestCase):
     def setUp(self):
+        # A API exige login do operador; estes testes tratam das regras de cada recurso.
+        self.client.force_authenticate(User.objects.create_user("operador"))
         self.dados = {
             "nome": "Maria", "data_nascimento": "2000-05-20", "sexo": "F",
             "logradouro": "Rua A", "numero": 10, "setor": "Centro",

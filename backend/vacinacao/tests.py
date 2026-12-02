@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from django.db import IntegrityError, connection, transaction
 from django.test import TransactionTestCase, override_settings
+from django.contrib.auth.models import User
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -30,6 +31,8 @@ def ignorar_cancelamento_por_horario(teste):
 
 class VacinacaoAPITests(APITestCase):
     def setUp(self):
+        # A API exige login do operador; estes testes tratam das regras de cada recurso.
+        self.client.force_authenticate(User.objects.create_user("operador"))
         ignorar_cancelamento_por_horario(self)
         self.usuario = Usuario.objects.create(
             nome="Maria", data_nascimento=date(2000, 5, 20), sexo="F",
@@ -265,6 +268,8 @@ class VacinacaoAPITests(APITestCase):
 
 class LoteAPITests(APITestCase):
     def setUp(self):
+        # A API exige login do operador; estes testes tratam das regras de cada recurso.
+        self.client.force_authenticate(User.objects.create_user("operador"))
         self.vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
         self.hoje = timezone.localdate()
         self.dados = {
@@ -379,6 +384,8 @@ class LoteAPITests(APITestCase):
 
 class EstoqueAgendamentoTests(APITestCase):
     def setUp(self):
+        # A API exige login do operador; estes testes tratam das regras de cada recurso.
+        self.client.force_authenticate(User.objects.create_user("operador"))
         self.usuario = criar_usuario()
         self.vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
         self.hoje = timezone.localdate()
@@ -481,6 +488,8 @@ class EstoqueAgendamentoTests(APITestCase):
 
 class BaixaEstoqueTests(APITestCase):
     def setUp(self):
+        # A API exige login do operador; estes testes tratam das regras de cada recurso.
+        self.client.force_authenticate(User.objects.create_user("operador"))
         ignorar_cancelamento_por_horario(self)
         self.usuario = criar_usuario()
         self.vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
@@ -596,6 +605,8 @@ class BaixaEstoqueTests(APITestCase):
 
 class CancelamentoSemComparecimentoTests(APITestCase):
     def setUp(self):
+        # A API exige login do operador; estes testes tratam das regras de cada recurso.
+        self.client.force_authenticate(User.objects.create_user("operador"))
         self.usuario = criar_usuario()
         self.vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
         self.agora = timezone.localtime()

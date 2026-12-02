@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { lerSessao, sair } from './api.js';
 import Agendas from './pages/Agendas.jsx';
 import Alergias from './pages/Alergias.jsx';
 import Estoque from './pages/Estoque.jsx';
 import Inicio from './pages/Inicio.jsx';
+import Login from './pages/Login.jsx';
 import Pacientes from './pages/Pacientes.jsx';
 import Vacinas from './pages/Vacinas.jsx';
 import './styles.css';
@@ -25,6 +27,20 @@ const ICONES = {
 };
 
 export default function App() {
+  const [sessao, setSessao] = useState(lerSessao);
+
+  // Quando a API recusa o token, o cliente encerra a sessão e o App volta ao login.
+  useEffect(() => {
+    const voltarAoLogin = () => setSessao(null);
+    window.addEventListener('sessao-encerrada', voltarAoLogin);
+    return () => window.removeEventListener('sessao-encerrada', voltarAoLogin);
+  }, []);
+
+  if (!sessao) return <Login aoEntrar={setSessao} />;
+  return <Plataforma operador={sessao.usuario} />;
+}
+
+function Plataforma({ operador }) {
   const [pagina, setPagina] = useState('Início');
   const [filtroAgendas, setFiltroAgendas] = useState(SEM_FILTRO);
   // Muda a cada clique no menu para reabrir a página na sua listagem, fechando cadastros e consultas.
@@ -65,6 +81,10 @@ export default function App() {
             </div>
           ))}
         </nav>
+        <div className="operador">
+          <span className="operador-nome" title={operador}>{operador}</span>
+          <button className="operador-sair" onClick={() => sair().catch(() => {})}>Sair</button>
+        </div>
       </aside>
       <main>
         {pagina === 'Início' && <Inicio key={aberturaMenu} verDia={(data) => abrirAgendas({ data })} />}

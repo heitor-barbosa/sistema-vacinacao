@@ -45,6 +45,7 @@ As versões exatas das dependências do backend estão em `backend/requirements.
 - **Regras no backend:** geração das doses, cálculo das datas, validações e mudanças de situação das agendas serão tratados no backend. O React consumirá a API e apresentará os dados.
 - **Situação como enumeração:** serão utilizados os recursos de enumeração do Django, como `TextChoices`, para representar Agendado, Realizado e Cancelado, adaptando à stack Python o requisito de ENUM citado para Java.
 - **Fidelidade ao enunciado:** a implementação seguirá os requisitos e o MER fornecidos. Adequações no modelo serão justificadas e documentadas.
+- **Login dos operadores (decisão do responsável em 02/12/2026, issue #39):** somente os operadores, que aplicam as vacinas, acessam a plataforma. Os pacientes, que no enunciado ficam na tabela Usuários, são dados controlados pelos operadores e não têm acesso. As contas usam a autenticação do Django, sem alterar o MER. O login tem a verificação "sou humano" do Cloudflare Turnstile, gratuito; o desenvolvimento usa as chaves de teste da Cloudflare, e a hospedagem, as chaves reais.
 - **Código simples:** serão priorizadas soluções fáceis de entender, manter e explicar na apresentação acadêmica. Funcionalidades extras e complexidade sem necessidade ficam fora do escopo.
 
 ## Organização do repositório
@@ -68,6 +69,7 @@ sistema-vacinacao/
 - Inclusão, exclusão, consulta e listagem de vacinas, alergias, pacientes e agendas; alteração é opcional no enunciado.
 - Associação de zero ou várias alergias a cada paciente.
 - Geração automática de todos os agendamentos de uma vacina conforme doses, periodicidade e intervalo.
+- Acesso restrito aos operadores: toda a API exige login, feito em `/api/login/` com usuário e senha, que devolve o token enviado nas demais requisições.
 - Consulta de agendas realizadas e canceladas.
 - Consulta das agendas do dia, ordenadas por situação: agendadas, realizadas e canceladas.
 - Baixa de uma agenda como realizada ou cancelada, registrando a data do dia em `data_situacao`.
@@ -79,7 +81,7 @@ sistema-vacinacao/
 
 A API implementa os itens 1 a 6. O estoque de vacinas está [especificado](docs/estoque-e-regras-agendamento.md) e implementado: controle por lotes e validade, reserva no agendamento e escolha automática do lote na aplicação, pela API e pelas telas. A proposta permanece candidata à funcionalidade adicional do Item 7, conforme decisão pendente D01.
 
-**Escopo atual (23/11/2026):** por decisão do responsável, os próximos passos são o estoque por lotes com validade e reservas e a integração com o Telegram para o próprio paciente agendar vacinação. Foram retiradas da proposta a regra adicional de reaplicação e a lista de espera. A geração automática de doses continua usando os campos existentes `doses`, `periodicidade` e `intervalo`. As demais funcionalidades do SIGV, listadas no [planejamento](docs/planejamento.md), ficam como referência e não serão iniciadas sem nova decisão. O frontend oferece as quatro telas essenciais, com a listagem na página e o cadastro e a consulta em telas próprias, sem login ou edição, além de menu lateral e uma página Início com resumo e calendário, solicitados pelo responsável.
+**Escopo atual (23/11/2026):** por decisão do responsável, os próximos passos são o estoque por lotes com validade e reservas e a integração com o Telegram para o próprio paciente agendar vacinação. Foram retiradas da proposta a regra adicional de reaplicação e a lista de espera. A geração automática de doses continua usando os campos existentes `doses`, `periodicidade` e `intervalo`. As demais funcionalidades do SIGV, listadas no [planejamento](docs/planejamento.md), ficam como referência e não serão iniciadas sem nova decisão. O frontend oferece as quatro telas essenciais, com a listagem na página e o cadastro e a consulta em telas próprias, sem edição, além de tela de login dos operadores, menu lateral e uma página Início com resumo e calendário, solicitados pelo responsável.
 
 Os detalhes e as regras completas estão no [enunciado](docs/instrucoes-projeto.md).
 
@@ -91,13 +93,16 @@ Depois da instalação e configuração, em `backend/`, com a venv ativa:
 
 ```bash
 python manage.py migrate
+python manage.py createsuperuser
 python manage.py runserver
 ```
+
+O `createsuperuser` cria a conta de operador usada para entrar na plataforma; basta fazê-lo uma vez.
 
 Para testar sem criar ou acessar bancos PostgreSQL:
 
 ```bash
-python manage.py test usuarios vacinacao --settings=config.test_settings
+python manage.py test config usuarios vacinacao --settings=config.test_settings
 ```
 
 Os testes usam SQLite em memória. O pipeline de CI executa os mesmos testes também em um PostgreSQL real.

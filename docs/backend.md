@@ -71,8 +71,11 @@ Depois de criar o banco manualmente e preencher o `.env`, execute em `backend/`,
 ```bash
 python manage.py check
 python manage.py migrate
+python manage.py createsuperuser
 python manage.py runserver
 ```
+
+`createsuperuser` cria uma conta de operador; repita o comando para cada pessoa que vai usar o sistema. Não há cadastro de operadores pela tela.
 
 `migrate` cria as tabelas no banco existente; não cria o banco PostgreSQL. As migrations iniciais já estão versionadas. Durante a implementação desta etapa, nenhum banco PostgreSQL foi criado e nenhuma migration foi aplicada nele.
 
@@ -83,20 +86,43 @@ A API estará disponível em `http://127.0.0.1:8000/api/`. Esse prefixo não pos
 Em `backend/`, execute:
 
 ```bash
-python manage.py test usuarios vacinacao --settings=config.test_settings
+python manage.py test config usuarios vacinacao --settings=config.test_settings
 python manage.py makemigrations --check --dry-run --settings=config.test_settings
 python -m pip check
 ```
 
 Os testes usam exclusivamente SQLite em memória. O Django aplica as migrations nesse banco temporário e o descarta ao terminar. Esses comandos não conectam ao PostgreSQL do `.env` nem criam bancos nele. Não use `config.test_settings` para executar a aplicação real.
 
-A suíte cobre cadastros, alergias dos pacientes, geração das doses em todas as periodicidades, fins de mês, anos bissextos, rollback em falha, filtros, ordenação do dia, baixa e exclusões em cascata. Para os lotes, cobre cadastro, ordenação, filtro, restrições de quantidade e de número único, classificação da validade e a recusa de exclusão de lote utilizado. Para a reserva no agendamento, cobre a reserva de todas as doses sem alterar os lotes, a recusa sem agendas parciais, a validade na data da primeira dose, a liberação da reserva ao cancelar ou excluir e os campos de estoque das vacinas. Para o consumo na baixa, cobre a escolha do lote válido que vence primeiro, ignorando vencidos e zerados, a recusa sem lote válido, a baixa Cancelado sem alterar os lotes, a recusa de nova baixa sem novo desconto, a exclusão de agenda realizada sem devolver a dose e o lote nas consultas de agenda. Para o não comparecimento, cobre o cancelamento após 30 minutos e em dias anteriores, a manutenção dentro da tolerância, a liberação da reserva, a recusa da baixa posterior e a preservação das agendas realizadas.
+A suíte cobre o login dos operadores (acesso recusado sem token, login, senha incorreta, verificação humana recusada e logout) e a conferência com a Cloudflare (aprovada, negada, sem resposta, sem token e sem chave), cadastros, alergias dos pacientes, geração das doses em todas as periodicidades, fins de mês, anos bissextos, rollback em falha, filtros, ordenação do dia, baixa e exclusões em cascata. Para os lotes, cobre cadastro, ordenação, filtro, restrições de quantidade e de número único, classificação da validade e a recusa de exclusão de lote utilizado. Para a reserva no agendamento, cobre a reserva de todas as doses sem alterar os lotes, a recusa sem agendas parciais, a validade na data da primeira dose, a liberação da reserva ao cancelar ou excluir e os campos de estoque das vacinas. Para o consumo na baixa, cobre a escolha do lote válido que vence primeiro, ignorando vencidos e zerados, a recusa sem lote válido, a baixa Cancelado sem alterar os lotes, a recusa de nova baixa sem novo desconto, a exclusão de agenda realizada sem devolver a dose e o lote nas consultas de agenda. Para o não comparecimento, cobre o cancelamento após 30 minutos e em dias anteriores, a manutenção dentro da tolerância, a liberação da reserva, a recusa da baixa posterior e a preservação das agendas realizadas.
 
-O pipeline de CI executa, além desses comandos, a mesma suíte em um PostgreSQL real (`python manage.py test usuarios vacinacao`, sem `--settings`). O teste de agendamentos simultâneos só roda nessa execução, porque o SQLite não tem bloqueio de linhas; no SQLite ele aparece como ignorado (`skipped`). Em 17/11/2026, ela foi executada com sucesso em PostgreSQL 16 dentro do container da API.
+O pipeline de CI executa, além desses comandos, a mesma suíte em um PostgreSQL real (`python manage.py test config usuarios vacinacao`, sem `--settings`). O teste de agendamentos simultâneos só roda nessa execução, porque o SQLite não tem bloqueio de linhas; no SQLite ele aparece como ignorado (`skipped`). Em 17/11/2026, ela foi executada com sucesso em PostgreSQL 16 dentro do container da API.
 
 ## Implantação
 
 Na implantação, a API é executada pelo Gunicorn dentro de um container Docker, que aplica as migrations ao iniciar. A imagem é definida em `backend/Dockerfile`. Variáveis, `docker-compose.yml` e o passo a passo do deploy estão no [guia de implantação](implantacao.md). O `runserver` continua sendo usado apenas no desenvolvimento.
+
+## Login dos operadores
+
+Decisão do responsável em 02/12/2026, fora do enunciado original (issue #39). Somente os **operadores**, que aplicam as vacinas, acessam a plataforma. Os pacientes, que no enunciado ficam na tabela Usuários, continuam sendo apenas dados controlados pelos operadores.
+
+As contas usam os usuários do próprio Django (`django.contrib.auth`) e os tokens do DRF (`rest_framework.authtoken`). Todos os endpoints exigem o cabeçalho `Authorization: Token {token}`; sem ele, ou com um token apagado, a resposta é 401.
+
+| Método | Endpoint | Operação |
+| --- | --- | --- |
+| POST | `/api/login/` | Recebe `username`, `password` e `captcha` (token do widget "sou humano") e devolve `{"token": "...", "usuario": "..."}`. Verificação humana ou credenciais inválidas retornam 400. |
+| POST | `/api/logout/` | Apaga o token do operador e retorna 204. A sessão deixa de valer em qualquer navegador. |
+
+O token não expira sozinho; ele vale até o operador sair. As views ficam em `config/views.py` e os testes em `config/tests.py`.
+
+### Verificação "sou humano" (Cloudflare Turnstile)
+
+Também a pedido do responsável em 02/12/2026, o login tem uma verificação "sou humano" do **Cloudflare Turnstile**, gratuito. Antes de conferir usuário e senha, a API envia o token do widget e a chave secreta para o serviço de verificação da Cloudflare (`siteverify`). Se a Cloudflare não confirmar, não responder ou a chave secreta não estiver configurada, o login é recusado com 400:
+
+```json
+{"detail": "Não foi possível confirmar que você é humano. Refaça a verificação."}
+```
+
+A chave secreta fica em `TURNSTILE_SECRET_KEY`, no `.env`. O `.env.example` traz a **chave de teste** da Cloudflare, que sempre aprova, para o desenvolvimento e o CI funcionarem sem conta. Na hospedagem, use a chave real do widget criado no painel da Cloudflare (**Turnstile → Add widget**, modo *Managed*, com o domínio do sistema). A chave secreta nunca deve ser versionada. A consulta usa a biblioteca padrão do Python, sem dependência nova; os testes simulam a resposta da Cloudflare e não acessam a rede.
 
 ## Endpoints
 
@@ -117,7 +143,7 @@ Todas as rotas terminam com `/`. Não há paginação: as listagens retornam tod
 | GET | `/api/agendas/hoje/` | Listar agendas da data atual. |
 | POST | `/api/agendas/{id}/baixa/` | Marcar como realizada ou cancelada. |
 
-Consultas retornam HTTP 200, inclusões 201 e exclusões 204 sem corpo. Dados inválidos retornam 400 com os erros; IDs inexistentes retornam 404. Métodos não habilitados retornam 405. Um agendamento sem estoque disponível retorna 409.
+Todos exigem login (seção anterior). Consultas retornam HTTP 200, inclusões 201 e exclusões 204 sem corpo. Dados inválidos retornam 400 com os erros; IDs inexistentes retornam 404. Métodos não habilitados retornam 405. Um agendamento sem estoque disponível retorna 409.
 
 ### Alergias
 

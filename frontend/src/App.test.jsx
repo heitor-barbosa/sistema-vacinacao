@@ -5,7 +5,12 @@ import App from './App.jsx';
 import { requisicao } from './api.js';
 import { dataHoje, diasDoCalendario, formatarData } from './utils.js';
 
-vi.mock('./api.js', () => ({ requisicao: vi.fn() }));
+// O operador já está logado; a tela de login é testada em Login.test.jsx.
+vi.mock('./api.js', () => ({
+  requisicao: vi.fn(),
+  lerSessao: () => ({ token: 'token-de-teste', usuario: 'operador' }),
+  sair: vi.fn(),
+}));
 
 let alergias;
 let pacientes;
