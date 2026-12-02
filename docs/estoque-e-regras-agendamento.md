@@ -36,6 +36,7 @@ Este documento detalha as regras de negócio, o impacto no banco de dados, na AP
 | **RN07** | Cancelar ou excluir uma agenda Agendado libera a reserva, e o estoque disponível aumenta em uma dose. Excluir uma agenda realizada não devolve a unidade, pois a vacina já foi aplicada. |
 | **RN08** | Um lote já utilizado em uma aplicação não pode ser excluído. Excluir uma vacina exclui seus lotes, assim como já exclui suas agendas. |
 | **RN20** | **Controle de validade:** como o sistema escolhe o lote, lotes vencidos nunca são usados nem contam no estoque (RN03). A tela Estoque classifica cada lote como **válido**, **vence em breve** (validade nos próximos 30 dias) ou **vencido**, e mostra a quantidade que será perdida nos lotes vencidos. O prazo de 30 dias é fixo nesta etapa; torná-lo configurável e emitir alertas faz parte da ampliação do estoque prevista no planejamento. |
+| **RN21** | **Não comparecimento:** decisão do responsável em 02/12/2026, fora do enunciado original. Uma agenda Agendado cujo horário passou há 30 minutos ou mais é marcada automaticamente como **Cancelado**, e a reserva da dose volta ao estoque disponível (RN07). A `data_situacao` recebe a data do agendamento. Só a dose perdida é cancelada; as demais doses do esquema continuam Agendado. A verificação acontece sempre que a API consulta agendas ou vacinas, agenda ou dá baixa, então depois da tolerância a baixa é recusada (D25). |
 
 As regras RN09 a RN19 foram retiradas em 23/11/2026, junto com a reaplicação e a lista de espera. A RN20 manteve o identificador para preservar as referências.
 
@@ -128,6 +129,7 @@ O documento não deve ser implementado com base em suposições. As recomendaç�
 | D18 | Na baixa Realizado, quem escolhe o lote? | **Decidida em 17/11/2026:** o sistema, pelo lote válido que vence primeiro. O estoque só diminui na confirmação da aplicação, e a escolha automática permite ao sistema controlar a validade (RN06, RN20). | — |
 | D19 | A baixa Realizado pode ser recusada por falta de estoque? Isso altera o comportamento atual do Item 5. Com a reserva, só acontece quando lotes vencem. | **Decidida em 30/11/2026:** sim, para manter o estoque coerente com as aplicações. A agenda continua Agendado (RN06). | Permitir a baixa sem lote, deixando o estoque inconsistente. |
 | D24 | Como considerar a validade dos lotes nas datas futuras das doses? | **Decidida em 27/11/2026:** verificar o estoque somente na data da primeira dose (RN05). Se os lotes vencerem antes das doses seguintes, as agendas são mantidas e a falta aparece na baixa (RN04, RN06), conforme D19. | Verificar cada dose com os lotes válidos na sua data, o que recusa mais esquemas longos quando os lotes atuais vencem antes das últimas doses. |
+| D25 | O que acontece com a agenda quando o paciente não comparece? | **Decidida em 02/12/2026:** após 30 minutos do horário, a agenda é cancelada e a reserva volta ao estoque (RN21). O cancelamento é aplicado pela própria API antes de cada consulta de agendas ou vacinas, agendamento ou baixa, sem rotina agendada nem infraestrutura nova. | Executar um comando periódico (cron), que exige agendador na implantação e deixa os dados desatualizados entre as execuções. |
 
 ## 8. Testes previstos
 
@@ -142,5 +144,6 @@ O documento não deve ser implementado com base em suposições. As recomendaç�
 - Agendamento sem alterar a quantidade dos lotes; baixa Realizado descontando o lote válido que vence primeiro, ignorando os vencidos, e registrando-o; baixa recusada sem lote válido; baixa Cancelado sem alterar os lotes.
 - Classificação dos lotes em válido, vence em breve (limite de 30 dias) e vencido.
 - Exclusão de vacina com lotes e agendas realizadas.
+- Cancelamento por não comparecimento após 30 minutos, mantendo Agendado dentro da tolerância, liberando a reserva, recusando a baixa posterior e preservando as agendas realizadas (RN21).
 
 **Frontend:** cadastro e listagem de lotes com classificação de validade e resumo do estoque; quantidade disponível na tela Vacinas e no agendamento; mensagem de indisponibilidade sem criação de agenda; lote informado na confirmação da aplicação e na consulta da agenda.

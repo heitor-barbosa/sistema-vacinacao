@@ -78,7 +78,13 @@ Depois:
 docker compose up -d --build
 ```
 
-Abra `http://localhost:8080`. A API também responde nesse endereço, em `http://localhost:8080/api/`.
+Na primeira vez, crie a conta de operador usada no login:
+
+```bash
+docker compose exec backend python manage.py createsuperuser
+```
+
+Abra `http://localhost:8080` e entre com essa conta. A API também responde nesse endereço, em `http://localhost:8080/api/`, e exige login.
 
 Na primeira execução, crie o Administrador, que cadastra os gestores pela API. O comando pede o CPF, o nome e a senha:
 
@@ -129,6 +135,7 @@ Os dados do PostgreSQL ficam no volume `dados-postgres` e são preservados entre
 | `DJANGO_ALLOWED_HOSTS` | Domínios pelos quais a API é acessada, separados por vírgula. No docker-compose, `backend` é incluído automaticamente. |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Conexão com o PostgreSQL. |
 | `PGSSLMODE` | Opcional. Use `require` se o PostgreSQL da hospedagem exigir SSL. É lida diretamente pelo driver do PostgreSQL. |
+| `TURNSTILE_SECRET_KEY` | Obrigatória. Secret Key do widget do Cloudflare Turnstile ("sou humano" no login). Sem ela, todo login é recusado. Nunca versionar. |
 | `CORS_ALLOWED_ORIGINS` | Necessária somente se o frontend acessar a API por outro domínio (ver [seção 5](#frontend-como-site-estático)). |
 | `PORT` | Porta do Gunicorn. Padrão `8000`. Muitas hospedagens a definem automaticamente. |
 | `GUNICORN_WORKERS` | Quantidade de processos. Padrão `2`. |
@@ -142,6 +149,7 @@ Os dados do PostgreSQL ficam no volume `dados-postgres` e são preservados entre
 | `PORT` | Porta do Nginx. Padrão `80`. |
 | `BOT_UPSTREAM` | Endereço do bot, sem barra final, usado somente no modo webhook. Padrão `http://telegram-bot:8080`. |
 | `VITE_API_URL` | Argumento de **build**, não de execução. Padrão `/api`, que usa o encaminhamento do Nginx. |
+| `VITE_TURNSTILE_SITE_KEY` | Argumento de **build**. Site Key (pública) do widget do Turnstile. Vazia, usa a chave de teste da Cloudflare, que sempre aprova. No docker-compose vem de `TURNSTILE_SITE_KEY`; no CI, da variável do repositório `TURNSTILE_SITE_KEY` (**Settings → Secrets and variables → Actions → Variables**). |
 
 **Container do bot:** as variáveis estão no [manual do bot](telegram-chatbot.md#3-configuração). No docker-compose, `API_URL` já aponta para `http://backend:8000/api` e a porta do webhook é `8080`.
 
@@ -190,7 +198,9 @@ Pacotes publicados no GHCR começam **privados**. Para que a hospedagem baixe as
 - [ ] Cadastrar `DEPLOY_HOOK_BACKEND` e `DEPLOY_HOOK_FRONTEND` (e `DEPLOY_HOOK_BOT`, se usar o bot) no ambiente `producao`.
 - [ ] Se usar o bot: configurar o token, a `BOT_API_KEY` e o modo webhook com o domínio público, e enviar `/start` ao bot.
 - [ ] Fazer um merge na `main` e conferir o job **Deploy**.
-- [ ] Verificar no endereço público: a tela Início carrega e `/api/vacinas/` responde.
+- [ ] Criar o widget do Turnstile no painel da Cloudflare com o domínio do sistema; cadastrar a Site Key na variável `TURNSTILE_SITE_KEY` do repositório e a Secret Key em `TURNSTILE_SECRET_KEY` do container da API.
+- [ ] Criar as contas de operador com `python manage.py createsuperuser` no container da API.
+- [ ] Verificar no endereço público: a tela de login carrega, o login abre o Início e `/api/vacinas/` sem login retorna 401.
 - [ ] Registrar o endereço público no README e nos entregáveis.
 
 Ficam a cargo da hospedagem escolhida: certificado HTTPS, domínio, backup do banco e monitoramento.

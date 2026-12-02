@@ -12,6 +12,9 @@ COPY . .
 # e o Nginx encaminha essas requisições para o backend.
 ARG VITE_API_URL=/api
 ENV VITE_API_URL=$VITE_API_URL
+# Chave pública do Cloudflare Turnstile. Vazia, o build usa a chave de teste da Cloudflare.
+ARG VITE_TURNSTILE_SITE_KEY=
+ENV VITE_TURNSTILE_SITE_KEY=$VITE_TURNSTILE_SITE_KEY
 RUN npm run build
 
 # Etapa 2: serve os arquivos com Nginx.

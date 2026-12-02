@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from django.db import IntegrityError, connection, transaction
 from django.test import TransactionTestCase, override_settings
+from django.contrib.auth.models import User
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
@@ -20,8 +21,19 @@ def criar_usuario(nome="Maria"):
     )
 
 
+def ignorar_cancelamento_por_horario(teste):
+    # Estes testes usam horários fixos (09:30) e datas já passadas; o cancelamento por não
+    # comparecimento (RN21) é testado à parte, em CancelamentoSemComparecimentoTests.
+    tolerancia = patch("vacinacao.services.TOLERANCIA_COMPARECIMENTO", timedelta(days=365 * 100))
+    tolerancia.start()
+    teste.addCleanup(tolerancia.stop)
+
+
 class VacinacaoAPITests(APITestCase):
     def setUp(self):
+        # A API exige login do operador; estes testes tratam das regras de cada recurso.
+        self.client.force_authenticate(User.objects.create_user("operador"))
+        ignorar_cancelamento_por_horario(self)
         self.usuario = Usuario.objects.create(
             nome="Maria", data_nascimento=date(2000, 5, 20), sexo="F",
             logradouro="Rua A", numero=10, setor="Centro", cidade="Goiânia", uf="GO",
@@ -256,6 +268,8 @@ class VacinacaoAPITests(APITestCase):
 
 class LoteAPITests(APITestCase):
     def setUp(self):
+        # A API exige login do operador; estes testes tratam das regras de cada recurso.
+        self.client.force_authenticate(User.objects.create_user("operador"))
         self.vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
         self.hoje = timezone.localdate()
         self.dados = {
@@ -370,6 +384,8 @@ class LoteAPITests(APITestCase):
 
 class EstoqueAgendamentoTests(APITestCase):
     def setUp(self):
+        # A API exige login do operador; estes testes tratam das regras de cada recurso.
+        self.client.force_authenticate(User.objects.create_user("operador"))
         self.usuario = criar_usuario()
         self.vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
         self.hoje = timezone.localdate()
@@ -472,6 +488,9 @@ class EstoqueAgendamentoTests(APITestCase):
 
 class BaixaEstoqueTests(APITestCase):
     def setUp(self):
+        # A API exige login do operador; estes testes tratam das regras de cada recurso.
+        self.client.force_authenticate(User.objects.create_user("operador"))
+        ignorar_cancelamento_por_horario(self)
         self.usuario = criar_usuario()
         self.vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
         self.hoje = timezone.localdate()
@@ -582,6 +601,64 @@ class BaixaEstoqueTests(APITestCase):
         }, format="json")
         self.assertEqual(response.status_code, 201)
         self.assertIsNone(response.data[0]["lote"])
+
+
+class CancelamentoSemComparecimentoTests(APITestCase):
+    def setUp(self):
+        # A API exige login do operador; estes testes tratam das regras de cada recurso.
+        self.client.force_authenticate(User.objects.create_user("operador"))
+        self.usuario = criar_usuario()
+        self.vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
+        self.agora = timezone.localtime()
+        Lote.objects.create(
+            vacina=self.vacina, numero="L001", fabricante="Fabricante A",
+            validade=self.agora.date() + timedelta(days=365), quantidade=1,
+        )
+
+    def criar_agenda(self, minutos_atras):
+        horario = self.agora - timedelta(minutes=minutos_atras)
+        return Agenda.objects.create(
+            usuario=self.usuario, vacina=self.vacina, data=horario.date(), hora=horario.time(), dose=1,
+        )
+
+    def test_cancela_apos_30_minutos_do_horario_com_a_data_do_agendamento(self):
+        agenda = self.criar_agenda(minutos_atras=31)
+        response = self.client.get(f"/api/agendas/{agenda.pk}/")
+        self.assertEqual(response.data["situacao"], "Cancelado")
+        self.assertEqual(response.data["data_situacao"], agenda.data.isoformat())
+
+    def test_mantem_agendado_dentro_da_tolerancia(self):
+        agenda = self.criar_agenda(minutos_atras=29)
+        response = self.client.get("/api/agendas/")
+        self.assertEqual(response.data[0]["id"], agenda.pk)
+        self.assertEqual(response.data[0]["situacao"], "Agendado")
+
+    def test_cancela_agendas_de_dias_anteriores(self):
+        agenda = self.criar_agenda(minutos_atras=60 * 24 * 3)
+        self.client.get("/api/agendas/")
+        agenda.refresh_from_db()
+        self.assertEqual(agenda.situacao, Agenda.Situacao.CANCELADO)
+
+    def test_libera_a_reserva_no_estoque(self):
+        self.criar_agenda(minutos_atras=31)
+        response = self.client.get(f"/api/vacinas/{self.vacina.pk}/")
+        self.assertEqual(response.data["doses_reservadas"], 0)
+        self.assertEqual(response.data["estoque_disponivel"], 1)
+
+    def test_baixa_apos_a_tolerancia_e_recusada_sem_consumir_lote(self):
+        agenda = self.criar_agenda(minutos_atras=31)
+        response = self.client.post(f"/api/agendas/{agenda.pk}/baixa/", {"situacao": "Realizado"}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Lote.objects.get().quantidade, 1)
+
+    def test_nao_altera_agendas_realizadas(self):
+        agenda = self.criar_agenda(minutos_atras=60)
+        agenda.situacao = Agenda.Situacao.REALIZADO
+        agenda.data_situacao = self.agora.date()
+        agenda.save()
+        self.client.get("/api/agendas/")
+        agenda.refresh_from_db()
+        self.assertEqual(agenda.situacao, Agenda.Situacao.REALIZADO)
 
 
 @skipUnless(connection.vendor == "postgresql", "O SQLite não tem bloqueio de linhas; o teste roda no PostgreSQL do CI.")

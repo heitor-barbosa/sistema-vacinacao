@@ -11,7 +11,7 @@ button.primario:hover:not(:disabled) { background: #0c5148; }
 button.perigo { color: #9c2b28; border-color: #d8b9b8; }
 :focus-visible { outline: 3px solid #167cba; outline-offset: 3px; }
 .aplicacao { display: grid; grid-template-columns: 230px minmax(0, 1fr); min-height: 100vh; }
-.menu-lateral { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 1.4rem 1rem; background: #203e4b; color: #fff; }
+.menu-lateral { display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 1.4rem 1rem; background: #203e4b; color: #fff; }
 .marca { display: flex; align-items: center; gap: .7rem; width: 100%; padding: .3rem .6rem; border: 0; border-radius: 6px; background: transparent; color: inherit; font-weight: 400; text-align: left; }
 .marca:hover:not(:disabled) { background: #2c4d5c; }
 .marca-logo { flex-shrink: 0; width: 44px; height: 44px; }
@@ -41,6 +41,20 @@ input, select, textarea { width: 100%; min-width: 0; border: 1px solid #d6dfe4; 
 input:hover, select:hover, textarea:hover { border-color: #b7c6ce; }
 input:focus, select:focus, textarea:focus { outline: none; border-color: #12685d; background-color: #fff; box-shadow: 0 0 0 3px rgb(18 104 93 / 14%); }
 select { appearance: none; padding-right: 2.3rem; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%23667b86' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .8rem center; background-size: 11px 7px; }
+/* Lista aberta dos selects no visual da aplicação (navegadores com select customizável; os demais mantêm a lista nativa). */
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { cursor: pointer; }
+  select::picker-icon { display: none; }
+  ::picker(select) { margin-top: .35rem; padding: .3rem; max-height: 18rem; border: 1px solid #d6dfe4; border-radius: 10px; background: #fff; box-shadow: 0 12px 28px rgb(36 54 64 / 14%); transition: opacity .15s, translate .15s; }
+  @starting-style { select:open::picker(select) { opacity: 0; translate: 0 -4px; } }
+  option { gap: .6rem; padding: .45rem .75rem; border-radius: 6px; color: #243640; font-size: .95rem; font-weight: 400; cursor: pointer; }
+  option:hover, option:focus-visible { outline: none; background: #edf3f4; }
+  option:checked { background: rgb(18 104 93 / 10%); color: #12685d; font-weight: 600; }
+  option::checkmark { order: 1; margin-left: auto; color: #12685d; }
+  option:disabled { color: #8a9aa2; cursor: default; }
+  option:disabled:hover { background: transparent; }
+}
 textarea { min-height: 90px; resize: vertical; }
 .campo-inteiro { grid-column: 1 / -1; }
 .acoes-formulario { display: flex; gap: .6rem; grid-column: 1 / -1; margin-top: .5rem; }
@@ -263,3 +277,16 @@ h3.calendario-titulo { margin: 0 0 .4rem; font-size: .95rem; color: #203e4b; }
 dialog { width: min(480px, calc(100% - 2rem)); padding: 1.5rem; border: 1px solid #b8c5cd; border-radius: 7px; color: #243640; }
 dialog::backdrop { background: rgb(15 35 45 / 45%); }
 dialog p { margin: 1rem 0; }
+/* Operador logado no rodapé do menu lateral, com a opção de sair. */
+.operador { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: auto; padding: 1rem .6rem 0; border-top: 1px solid #2c4d5c; }
+.operador-nome { overflow: hidden; color: #e1ebef; font-size: .9rem; text-overflow: ellipsis; white-space: nowrap; }
+.operador-sair { padding: .25rem .8rem; border-color: #4a6b7a; background: transparent; color: #e1ebef; font-size: .85rem; }
+.operador-sair:hover:not(:disabled) { background: #2c4d5c; }
+/* Tela de login: cartão centralizado no mesmo visual dos painéis. */
+.login { display: grid; place-items: center; min-height: 100vh; max-width: none; padding: 1.5rem; }
+.login-cartao { display: flex; flex-direction: column; gap: 1rem; width: 100%; max-width: 380px; padding: 2rem; border: 1px solid #dce3e6; border-radius: 10px; background: #fff; box-shadow: 0 12px 28px rgb(36 54 64 / 8%); }
+.login-cartao h1, .login-cartao .subtitulo { margin: 0; text-align: center; }
+.login-logo { width: 64px; height: 64px; margin: 0 auto; }
+.login-cartao .mensagem { margin: 0; }
+.verificacao-humana { display: flex; flex-direction: column; align-items: center; gap: .5rem; min-height: 65px; }
+.login-cartao button { margin-top: .5rem; padding: .6rem 1.25rem; }
