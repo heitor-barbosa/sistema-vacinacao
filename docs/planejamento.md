@@ -6,7 +6,9 @@ O documento do SIGV foi fornecido pelo responsável pelo projeto **depois** do e
 
 A proposta de estoque sugerida pelo professor em 17/11/2026 está especificada em [estoque-e-regras-agendamento.md](estoque-e-regras-agendamento.md) e resumida na seção 2. Em **23/11/2026**, o responsável confirmou o controle por **lotes, validade e reservas**, retirou as regras adicionais de reaplicação e a lista de espera, e solicitou a integração com o Telegram para o próprio paciente agendar vacinação. A indisponibilidade da vacina apenas impede o agendamento; os campos existentes `doses`, `periodicidade` e `intervalo` continuam definindo a geração das doses.
 
-> **Escopo atual (23/11/2026):** itens 1 a 6, estoque da Fase 1, agendamento pelo próprio paciente no Telegram e implantação e entregáveis da Fase 12. Da Fase 9, entram somente o bot, o vínculo com o paciente e o fluxo de agendamento. A forma de identificar o paciente precisa ser definida antes da implementação. As demais atividades das Fases 2 a 11 ficam apenas como referência do SIGV e não devem ser iniciadas sem nova decisão. A implantação com Docker e CI/CD já foi preparada, conforme [implantacao.md](implantacao.md).
+> **Escopo atual (decisão do responsável de 17/11/2026):** para que o projeto não se amplie de forma descontrolada, o trabalho fica limitado às Fases 0 e 1, que tratam do estoque com reserva, do controle de validade, da lista de espera e da regra de reaplicação, e à Fase 12, que reúne a implantação com CI/CD e os entregáveis acadêmicos. Depois de pronto, o sistema será hospedado; a implantação já foi preparada de forma portátil, conforme [implantacao.md](implantacao.md). As Fases 2 a 11 continuam registradas apenas como referência do documento do SIGV. Elas **não devem ser iniciadas** sem nova decisão do responsável, nem usadas como justificativa para acrescentar elementos à Fase 1.
+>
+> **Ampliação (decisão do responsável de 24/11/2026):** o escopo passa a incluir também a **Fase T**, com contas de acesso (perfis Paciente, Gestor e Administrador), CPF do paciente e um chatbot do Telegram que consulta, agenda e cancela agendamentos. Ela antecipa parte das Fases 2, 3 e 9, nos limites descritos em [contas-e-telegram.md](contas-e-telegram.md). O restante dessas fases continua fora do escopo. A Fase T não é a funcionalidade do Item 7.
 
 Legenda de situação: ✅ implementado · 🟡 parcial · ❌ não implementado.
 
@@ -89,14 +91,14 @@ Estas questões não estão definidas no documento do SIGV nem na sugestão do p
 | --- | --- | --- |
 | D01 | Qual funcionalidade será apresentada como adicional do **Item 7**: estoque, agendamento pelo Telegram ou ambas? | Escopo e entrega |
 | D02 | Quais requisitos são obrigatórios para a entrega e qual é o prazo? O documento não define prioridades. | Ordem das fases |
-| D03 | Nomenclatura: a tabela `usuarios` do MER representa pacientes. Os usuários do sistema (RF24) serão o `User` do Django com outro nome na interface, como "Profissionais"? | Fase 2 |
-| D04 | Como funciona a autenticação do frontend (sessão ou token)? | Fase 2 |
+| D03 | ~~Nomenclatura: a tabela `usuarios` do MER representa pacientes. Como se chamam os usuários do sistema (RF24)?~~ **Decidida em 24/11/2026:** `usuarios` continua representando os pacientes; os acessos ficam na nova tabela `contas`, modelo de usuário do Django, com os perfis Paciente, Gestor e Administrador ([contas-e-telegram.md](contas-e-telegram.md)). | Fase T e Fase 2 |
+| D04 | Como funciona a autenticação do frontend (sessão ou token)? **Parcialmente decidida em 24/11/2026:** o Administrador usa token na API; o login no frontend fica para depois. | Fase 2 |
 | D05 | Quais unidades de saúde existem e como são cadastradas? Há capacidade de atendimento por horário? | Fase 4 |
 | D06 | Remarcar uma dose altera as datas das doses seguintes do mesmo esquema? | Fase 4 |
 | D07 | Qual é a ordem e o peso das prioridades da fila (gestantes, idosos, PCD, crianças, emergências)? Como se calcula a previsão de atendimento? | Fase 5 |
 | D08 | A baixa "Realizada" passa a exigir o registro completo da aplicação (local anatômico, profissional etc.)? | Fase 7 |
 | D09 | Qual é a fonte das regras do PNI e das contraindicações? O sistema terá um conjunto inicial de regras ou elas serão cadastradas manualmente? | Fase 8 |
-| D10 | Hospedagem do bot do Telegram: polling ou webhook? Quem cria o bot e guarda o token? Como vincular a conta do Telegram ao próprio paciente? | Agendamento pelo Telegram |
+| D10 | ~~Hospedagem do bot do Telegram: polling ou webhook?~~ **Decidida em 24/11/2026:** webhook em produção e long polling no desenvolvimento, escolhidos por variável de ambiente. O token do bot fica no `.env`, fora do repositório. | Fase T |
 | D11 | Como o envio de lembretes será agendado (comando periódico, cron, outro)? | Fase 9 |
 | D12 | Qual técnica de "inteligência artificial" é aceitável para a predição de demanda (média móvel, regressão, outro) e com quais dados históricos? | Fase 11 |
 | D13 | Onde o sistema será hospedado? **Parcialmente decidida em 17/11/2026:** todo o sistema será hospedado depois de pronto. A implantação foi preparada com Docker e CI/CD para funcionar em qualquer hospedagem com Docker; falta escolher a hospedagem ([implantacao.md](implantacao.md)). | Fase 12 |
@@ -129,7 +131,22 @@ Vem primeiro porque foi sugerida pelo professor, é candidata ao Item 7 (D01) e 
 - [x] **A10** Criar a tela Estoque, com cadastro e listagem de lotes classificados por validade e resumo por vacina; mostrar a disponibilidade nas telas Vacinas e Novo agendamento; exibir a mensagem de indisponibilidade sem criar agenda; informar o lote escolhido na confirmação da aplicação e na consulta. Concluída na issue #14.
 - [ ] **A11** Escrever os testes previstos na especificação e atualizar [backend.md](backend.md), [frontend.md](frontend.md) e [modelo-dados.md](modelo-dados.md). Se D01 confirmar, redigir o PDF do Item 7 a partir da especificação.
 
+<<<<<<< HEAD
 As atividades A06 e A09 foram retiradas em 23/11/2026; a numeração das demais foi preservada.
+=======
+### Fase T — Contas de acesso e chatbot do Telegram (decisão de 24/11/2026)
+
+Especificação, regras (RC01 a RC12) e decisões em aberto (T01 a T04): [contas-e-telegram.md](contas-e-telegram.md). Não depende da Fase 1; quando ela for implementada, o bot repassa as mesmas recusas da API.
+
+- [x] **A61** Criar o app `contas` com o modelo `Conta` (`AUTH_USER_MODEL`), instalar `django.contrib.auth`, `contenttypes` e `rest_framework.authtoken`, acrescentar `cpf` ao paciente e criar o login por token e o cadastro de gestores pelo Administrador (RC01 a RC05).
+- [x] **A62** Criar os endpoints `/api/bot/...`, protegidos pela chave do bot e pelo chat vinculado, com as permissões por perfil e o cancelamento do esquema (RC06 a RC12).
+- [x] **A63** Acrescentar o CPF ao cadastro e à listagem da tela Pacientes.
+- [x] **A64** Criar o bot em `telegram-chatbot/` com `python-telegram-bot`, os comandos da especificação e os modos webhook e polling.
+- [x] **A65** Acrescentar o bot ao Docker Compose, ao Nginx, ao `.env.example` e ao CI/CD.
+- [ ] **A66** Escrever os testes e atualizar [backend.md](backend.md), [frontend.md](frontend.md), [modelo-dados.md](modelo-dados.md), [implantacao.md](implantacao.md) e o README, com o manual do bot.
+
+### Fora do escopo atual — Fases 2 a 11
+>>>>>>> 064ee4faeb4ef737597be087fd8056c2d6036cfb
 
 ### Referência futura — Fases 2 a 11, com recorte autorizado da Fase 9
 
@@ -218,7 +235,11 @@ Amplia o estoque criado na Fase 1 com as unidades da Fase 4. Vem antes do regist
 
 ### Fase 12 — Implantação e entrega (no escopo atual)
 
+<<<<<<< HEAD
 Com o escopo atual, o manual e os entregáveis cobrem os itens 1 a 6, o estoque da Fase 1 e o agendamento pelo próprio paciente no Telegram. A preparação da implantação (A58) já foi feita.
+=======
+Com o escopo atual, o manual e os entregáveis cobrem os itens 1 a 6, a Fase 1 e a Fase T (contas e bot do Telegram). A preparação da implantação (A58) não depende da Fase 1 e já foi feita, para que hospedar o sistema no fim seja apenas configuração.
+>>>>>>> 064ee4faeb4ef737597be087fd8056c2d6036cfb
 
 - [ ] **A57** Revisar o manual de instalação, configuração e execução (backend, frontend e Docker).
 - [x] **A58** Preparar a implantação portátil e o CI/CD: imagens Docker do backend (Gunicorn) e do frontend (Nginx), `docker-compose.yml` com PostgreSQL e pipeline no GitHub Actions com testes (inclusive em PostgreSQL real), build, publicação das imagens no GHCR e job de deploy acionado por segredos. Documentado em [implantacao.md](implantacao.md).
@@ -251,6 +272,6 @@ Conforme as orientações do projeto, cada dependência só deve ser adicionada 
 | --- | --- | --- |
 | Geração de QR Code | 4 | Biblioteca de QR Code no backend ou no frontend. |
 | Leitura de QR Code pela câmera | 5 | Pode ser substituída pela digitação do protocolo. |
-| Integração com o Telegram | 9 | Biblioteca de bot ou chamadas diretas à API HTTP do Telegram. |
+| Integração com o Telegram | T | `python-telegram-bot`, com o extra de webhooks, somente no `telegram-chatbot/`. |
 | Exportação para PDF e Excel | 7 e 10 | O CSV pode ser gerado com a biblioteca padrão do Python. |
 | Predição de demanda | 11 | Depende da técnica escolhida em D12. |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { diasDoCalendario, mensagemDaBaixa, textoDoLote } from './utils.js';
+import { diasDoCalendario, mensagemDaBaixa, textoDoLote, formatarCpf } from './utils.js';
 
 describe('lote da aplicação', () => {
   it('informa o lote e a validade quando a aplicação foi registrada', () => {
@@ -26,5 +26,12 @@ describe('diasDoCalendario', () => {
     const fevereiro = diasDoCalendario(2028, 1);
     expect(fevereiro.slice(0, 3)).toEqual([null, null, 1]);
     expect(fevereiro.at(-1)).toBe(29);
+  });
+});
+
+describe('formatarCpf', () => {
+  it('formata os 11 dígitos e indica pacientes sem CPF', () => {
+    expect(formatarCpf('52998224725')).toBe('529.982.247-25');
+    expect(formatarCpf(null)).toBe('—');
   });
 });

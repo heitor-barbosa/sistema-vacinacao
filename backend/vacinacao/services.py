@@ -108,3 +108,17 @@ def dar_baixa(agenda, situacao):
     agenda.data_situacao = hoje
     agenda.save(update_fields=["situacao", "data_situacao", "lote"])
     return agenda
+
+
+@transaction.atomic
+def cancelar_esquema(agenda):
+    # O esquema é formado pelas doses Agendado do mesmo paciente e da mesma vacina.
+    agendas = Agenda.objects.select_for_update().filter(
+        usuario=agenda.usuario_id,
+        vacina=agenda.vacina_id,
+        situacao=Agenda.Situacao.AGENDADO,
+    )
+    canceladas = []
+    for agenda_do_esquema in agendas:
+        canceladas.append(dar_baixa(agenda_do_esquema, Agenda.Situacao.CANCELADO))
+    return canceladas

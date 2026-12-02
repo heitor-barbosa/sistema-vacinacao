@@ -25,6 +25,11 @@ export function diasDoCalendario(ano, mes) {
   return [...vazios, ...dias];
 }
 
+// Exibe o CPF como 000.000.000-00; pacientes antigos podem não ter CPF.
+export function formatarCpf(cpf) {
+  return cpf ? cpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4') : '—';
+}
+
 export function formatarData(data) {
   return data ? data.split('-').reverse().join('/') : '—';
 }

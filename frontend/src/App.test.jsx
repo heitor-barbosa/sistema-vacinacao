@@ -74,7 +74,7 @@ async function apiSimulada(caminho, { method = 'GET', dados } = {}) {
 beforeEach(() => {
   alergias = [{ id: 1, nome: 'Ovo' }, { id: 2, nome: 'Látex' }];
   pacientes = [{
-    id: 1, nome: 'Maria', data_nascimento: '2000-05-20', sexo: 'F',
+    id: 1, nome: 'Maria', cpf: '52998224725', data_nascimento: '2000-05-20', sexo: 'F',
     logradouro: 'Rua A', numero: '10', setor: 'Centro', cidade: 'Goiânia', uf: 'GO',
     alergias: [], alergias_detalhes: [],
   }];
@@ -95,10 +95,11 @@ async function abrirEstoque(user) {
   await screen.findByRole('region', { name: 'Vacinas em estoque' });
 }
 
-async function preencherPaciente(user, nome) {
+async function preencherPaciente(user, nome, cpf = '111.444.777-35') {
   await user.click(screen.getByRole('button', { name: 'Novo paciente', exact: true }));
   const formulario = within(screen.getByRole('region', { name: 'Cadastro de paciente' }));
   await user.type(formulario.getByRole('textbox', { name: 'Nome', exact: true }), nome);
+  await user.type(formulario.getByRole('textbox', { name: 'CPF' }), cpf);
   await user.type(formulario.getByLabelText('Data de nascimento'), '2000-01-01');
   await user.selectOptions(formulario.getByRole('combobox', { name: 'Sexo' }), 'F');
   await user.type(formulario.getByLabelText('Logradouro'), 'Rua de teste');
@@ -271,7 +272,8 @@ describe('telas essenciais', () => {
     await user.click(formulario.getByRole('button', { name: 'Salvar paciente' }));
     await screen.findByRole('row', { name: /Sem alergias/ });
     expect(pacientes[1].alergias).toEqual([]);
-    formulario = await preencherPaciente(user, 'Com alergias');
+    expect(pacientes[1].cpf).toBe('11144477735');
+    formulario = await preencherPaciente(user, 'Com alergias', '39053344705');
     await user.click(formulario.getByRole('checkbox', { name: 'Ovo' }));
     await user.click(formulario.getByRole('checkbox', { name: 'Látex' }));
     await user.click(formulario.getByRole('button', { name: 'Salvar paciente' }));
@@ -283,6 +285,8 @@ describe('telas essenciais', () => {
     const detalhes = screen.getByRole('region', { name: 'Dados do paciente' });
     expect(detalhes.textContent).toContain('Ovo, Látex');
     expect(detalhes.textContent).toContain('Rua de teste');
+    expect(detalhes.textContent).toContain('390.533.447-05');
+    expect(screen.getByRole('row', { name: /Maria/ }).textContent).toContain('529.982.247-25');
   });
 
   it('abre as agendas do paciente sem restringir ao dia corrente', async () => {
