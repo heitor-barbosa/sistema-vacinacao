@@ -281,12 +281,12 @@ describe('telas essenciais', () => {
     expect(pacientes[2].alergias).toEqual([1, 2]);
     expect(pacientes[2].sexo).toBe('F');
     expect(pacientes[2].uf).toBe('GO');
+    expect(screen.getByRole('row', { name: /Maria/ }).textContent).toContain('529.982.247-25');
     await user.click(within(linha).getByRole('button', { name: 'Consultar' }));
     const detalhes = screen.getByRole('region', { name: 'Dados do paciente' });
     expect(detalhes.textContent).toContain('Ovo, Látex');
     expect(detalhes.textContent).toContain('Rua de teste');
     expect(detalhes.textContent).toContain('390.533.447-05');
-    expect(screen.getByRole('row', { name: /Maria/ }).textContent).toContain('529.982.247-25');
   });
 
   it('abre as agendas do paciente sem restringir ao dia corrente', async () => {

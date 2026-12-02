@@ -45,10 +45,11 @@ O MER chama de "usuários" as pessoas vacinadas, e essa tabela é preservada. Pa
 | **RC06** | Para usar o bot, a pessoa entra com CPF e senha. A conta fica vinculada àquele chat até o comando `/sair`. Cada conta fica vinculada a no máximo um chat; entrar por um novo chat desfaz o vínculo anterior. |
 | **RC07** | O bot apaga do chat a mensagem que contém a senha logo depois de lê-la. |
 | **RC08** | A conta Paciente consulta, agenda e cancela somente as agendas do próprio paciente. As contas Gestor e Administrador fazem o mesmo para qualquer paciente, informado pelo CPF. |
-| **RC09** | O agendamento pelo bot usa a mesma regra de geração de doses do sistema e, quando a Fase 1 for implementada, as mesmas recusas por estoque e reaplicação, com as mesmas mensagens. |
+| **RC09** | O agendamento pelo bot usa a mesma regra de geração de doses e a mesma reserva de estoque do sistema ([RN04 e RN05](estoque-e-regras-agendamento.md#2-regras-de-negócio--estoque)), com as mesmas mensagens de recusa. |
 | **RC10** | O cancelamento pelo bot só aceita uma agenda Agendado e cancela, com a data do dia em `data_situacao`, todas as agendas Agendado do mesmo esquema. As doses Realizado e Cancelado não mudam. |
 | **RC11** | Nenhuma conta dá baixa como Realizado pelo bot; isso continua com o atendimento, pelas telas web. |
 | **RC12** | O bot recusa agendamentos com data anterior a hoje e, para hoje, com horário anterior ao atual: *"A data e o horário do agendamento não podem estar no passado."* O agendamento pela web não muda. |
+| **RC13** | **Decidida em 02/12/2026:** no `/agendar`, a vacina cujo estoque disponível hoje não cobre todas as doses do esquema aparece como *indisponível*; ao tocá-la, o bot só mostra um aviso, sem avançar. Se nenhuma vacina estiver disponível, o bot informa e encerra o fluxo. O bot não mostra quantidades de estoque nem o lote aplicado. Como o backend confere o estoque na data da primeira dose, a recusa por indisponibilidade ainda pode ocorrer e é repassada ao usuário. |
 
 ## 4. Impacto no banco de dados
 
@@ -77,7 +78,7 @@ Excluir um paciente exclui a sua conta. Excluir uma conta preserva o paciente e 
 | POST | `/api/bot/entrar/` | Confere CPF e senha e vincula a conta ao chat (RC06). |
 | POST | `/api/bot/sair/` | Desfaz o vínculo do chat. |
 | GET | `/api/bot/conta/` | Nome e perfil da conta vinculada. |
-| GET | `/api/bot/vacinas/` | Vacinas disponíveis para agendamento. |
+| GET | `/api/bot/vacinas/` | Vacinas com o estoque disponível de cada uma (RC13). |
 | GET | `/api/bot/agendas/` | Agendas do paciente; o gestor informa `?cpf=`. |
 | POST | `/api/bot/agendas/` | Gera as doses de um agendamento (RC09). |
 | POST | `/api/bot/agendas/{id}/cancelar/` | Cancela o esquema da agenda (RC10). |

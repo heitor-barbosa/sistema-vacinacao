@@ -412,9 +412,11 @@ POST `/api/bot/agendas/` gera as doses como `POST /api/agendas/`, mas recusa dat
 {"vacina": 1, "data": "2026-12-10", "hora": "09:00", "observacoes": "", "cpf": "11144477735"}
 ```
 
-`cpf` é usado apenas por gestores. `observacoes` é opcional.
+`cpf` é usado apenas por gestores. `observacoes` é opcional. Como no `POST /api/agendas/`, o agendamento reserva uma dose por agenda e é recusado com HTTP 409, sem criar nenhuma agenda, quando o estoque disponível na data da primeira dose não cobre todas as doses (RN05).
 
-POST `/api/bot/agendas/{id}/cancelar/`, sem corpo, exige uma agenda Agendado e cancela, com a data do dia, todas as agendas Agendado do mesmo paciente e da mesma vacina. As doses Realizado e Cancelado não mudam. A resposta lista as agendas canceladas. O paciente que tentar cancelar a agenda de outro recebe 404.
+GET `/api/bot/vacinas/` usa o mesmo serializer de `/api/vacinas/` e traz `estoque_lotes`, `doses_reservadas` e `estoque_disponivel`, calculados para a data atual. O bot usa `estoque_disponivel` para marcar como indisponíveis as vacinas sem estoque para todas as doses.
+
+POST `/api/bot/agendas/{id}/cancelar/`, sem corpo, exige uma agenda Agendado e cancela, com a data do dia, todas as agendas Agendado do mesmo paciente e da mesma vacina, liberando suas reservas (RN07). As doses Realizado e Cancelado não mudam. A resposta lista as agendas canceladas. O paciente que tentar cancelar a agenda de outro recebe 404.
 
 ## Decisões sobre o modelo
 

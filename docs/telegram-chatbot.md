@@ -91,13 +91,13 @@ O bot também roda como o serviço `telegram-bot` do `docker-compose.yml`, no pe
 | `/entrar` | Entra com CPF e senha e vincula a conta ao chat. |
 | `/sair` | Desfaz o vínculo do chat. |
 | `/agendamentos` | Lista data, horário, vacina, dose e situação dos agendamentos. |
-| `/agendar` | Escolha da vacina por botões, data e horário da primeira dose e confirmação. Gera todas as doses. |
+| `/agendar` | Escolha da vacina por botões, data e horário da primeira dose e confirmação. Gera todas as doses e reserva uma dose do estoque para cada uma. As vacinas sem estoque para todas as doses aparecem como indisponíveis e não podem ser escolhidas. |
 | `/cancelar` | Lista as vacinas com doses agendadas e, após a confirmação, cancela todas as doses Agendado do esquema. |
 | `/cancelar_operacao` | Interrompe a conversa em andamento. |
 
 O paciente acessa somente os próprios agendamentos. Gestores e administradores informam o CPF do paciente no início de `/agendamentos`, `/agendar` e `/cancelar`.
 
-O bot apaga do chat as mensagens que contêm senha. Datas são digitadas e exibidas como dd/mm/aaaa, e o CPF pode ser digitado com ou sem pontuação. As recusas do backend, como data ou horário no passado, são repassadas ao usuário com a mesma mensagem. Como o Telegram aceita mensagens de até 4096 caracteres, as listas de agendamentos mostram no máximo 20 itens e informam quantos ficaram de fora; a confirmação de agendamento e de cancelamento informa sempre o total de doses.
+O bot apaga do chat as mensagens que contêm senha. Datas são digitadas e exibidas como dd/mm/aaaa, e o CPF pode ser digitado com ou sem pontuação. O Telegram não permite desabilitar um botão; por isso, tocar em uma vacina indisponível apenas mostra um aviso. As recusas do backend, como data ou horário no passado ou vacina indisponível na data da primeira dose, são repassadas ao usuário com a mesma mensagem. Como o Telegram aceita mensagens de até 4096 caracteres, as listas de agendamentos mostram no máximo 20 itens e informam quantos ficaram de fora; a confirmação de agendamento e de cancelamento informa sempre o total de doses.
 
 ## 6. Testes
 
@@ -107,6 +107,6 @@ Em `telegram-chatbot/`, com a venv ativa:
 python -m unittest tests
 ```
 
-Os testes não acessam o Telegram nem o backend. Eles verificam a leitura de CPF, datas e horários, a formatação das mensagens, o agrupamento das doses para cancelamento, as chamadas à API (cabeçalhos, parâmetros e conversão dos erros em mensagens, inclusive com o sistema fora do ar) e o registro de todos os comandos.
+Os testes não acessam o Telegram nem o backend. Eles verificam a leitura de CPF, datas e horários, a formatação das mensagens, a marcação das vacinas indisponíveis, o agrupamento das doses para cancelamento, as chamadas à API (cabeçalhos, parâmetros e conversão dos erros em mensagens, inclusive com o sistema fora do ar) e o registro de todos os comandos.
 
 Em 27/11/2026, as conversas também foram verificadas em uma simulação contra o backend real em PostgreSQL 16, com mensagens do Telegram simuladas: cadastro, entrada com senha errada e correta, agendamento com data passada e inválida, agendamento das três doses, consulta, cancelamento do esquema, saída e os fluxos do gestor.

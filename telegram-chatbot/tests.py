@@ -14,6 +14,8 @@ from formatacao import (
     ler_data,
     ler_hora,
     limpar_cpf,
+    texto_botao_vacina,
+    vacina_disponivel,
 )
 
 # Cliente HTTP real, guardado antes de qualquer substituição nos testes.
@@ -60,6 +62,15 @@ class FormatacaoTests(unittest.TestCase):
         self.assertLess(len(texto), 4096)
         self.assertEqual(texto.count("•"), 20)
         self.assertTrue(texto.endswith("… e mais 100 agendamento(s)."))
+
+    def test_vacina_so_fica_disponivel_se_o_estoque_cobre_todas_as_doses(self):
+        vacina = {"titulo": "Tríplice", "doses": 3, "estoque_disponivel": 3}
+        self.assertTrue(vacina_disponivel(vacina))
+        self.assertEqual(texto_botao_vacina(vacina), "Tríplice (3 dose(s))")
+
+        vacina["estoque_disponivel"] = 2
+        self.assertFalse(vacina_disponivel(vacina))
+        self.assertEqual(texto_botao_vacina(vacina), "Tríplice — indisponível")
 
     def test_agrupa_as_doses_agendadas_por_vacina(self):
         agendas = [

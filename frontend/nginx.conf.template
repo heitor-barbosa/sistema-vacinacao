@@ -24,6 +24,10 @@ server {
         proxy_pass $bot_upstream;
     }
 
+    location = /index.html {
+        add_header Cache-Control "no-cache";
+    }
+
     # Arquivos gerados pelo Vite têm nome com hash e podem ficar em cache.
     location /assets/ {
         expires 1y;

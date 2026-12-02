@@ -40,6 +40,17 @@ def formatar_cpf(cpf):
     return f"{cpf[:3]}.{cpf[3:6]}.{cpf[6:9]}-{cpf[9:]}"
 
 
+def vacina_disponivel(vacina):
+    # O agendamento reserva todas as doses do esquema; por isso, o estoque precisa cobrir todas (RN05).
+    return vacina["estoque_disponivel"] >= vacina["doses"]
+
+
+def texto_botao_vacina(vacina):
+    if vacina_disponivel(vacina):
+        return f"{vacina['titulo']} ({vacina['doses']} dose(s))"
+    return f"{vacina['titulo']} — indisponível"
+
+
 def formatar_agenda(agenda):
     data = formatar_data(agenda["data"])
     hora = agenda["hora"][:5]

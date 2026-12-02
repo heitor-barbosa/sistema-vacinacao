@@ -26,6 +26,8 @@ from formatacao import (
     ler_data,
     ler_hora,
     limpar_cpf,
+    texto_botao_vacina,
+    vacina_disponivel,
 )
 
 logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s: %(message)s", level=logging.INFO)
@@ -296,13 +298,25 @@ async def mostrar_vacinas(update, context):
         await responder(update, "Não há vacinas cadastradas.")
         return FIM
 
+    if not any(vacina_disponivel(vacina) for vacina in vacinas):
+        await responder(update, "No momento, nenhuma vacina tem estoque disponível para agendamento.")
+        return FIM
+
     context.user_data["vacinas"] = {vacina["id"]: vacina["titulo"] for vacina in vacinas}
     botoes = []
     for vacina in vacinas:
-        texto = f"{vacina['titulo']} ({vacina['doses']} dose(s))"
-        botoes.append([InlineKeyboardButton(texto, callback_data=f"vacina:{vacina['id']}")])
+        # O Telegram não desabilita botões: a vacina indisponível só mostra um aviso ao ser tocada.
+        acao = "vacina" if vacina_disponivel(vacina) else "indisponivel"
+        botao = InlineKeyboardButton(texto_botao_vacina(vacina), callback_data=f"{acao}:{vacina['id']}")
+        botoes.append([botao])
 
     await responder(update, "Escolha a vacina:", InlineKeyboardMarkup(botoes))
+    return AGENDAR_VACINA
+
+
+async def avisar_vacina_indisponivel(update, context):
+    aviso = "Esta vacina não tem estoque disponível para todas as doses. Escolha outra vacina."
+    await update.callback_query.answer(aviso, show_alert=True)
     return AGENDAR_VACINA
 
 
@@ -475,7 +489,10 @@ def criar_aplicacao(token):
             ENTRAR_CPF: [MessageHandler(TEXTO, receber_cpf_entrada)],
             ENTRAR_SENHA: [MessageHandler(TEXTO, receber_senha_entrada)],
             PACIENTE_CPF: [MessageHandler(TEXTO, receber_cpf_paciente)],
-            AGENDAR_VACINA: [CallbackQueryHandler(receber_vacina, pattern=r"^vacina:\d+$")],
+            AGENDAR_VACINA: [
+                CallbackQueryHandler(receber_vacina, pattern=r"^vacina:\d+$"),
+                CallbackQueryHandler(avisar_vacina_indisponivel, pattern=r"^indisponivel:\d+$"),
+            ],
             AGENDAR_DATA: [MessageHandler(TEXTO, receber_data)],
             AGENDAR_HORA: [MessageHandler(TEXTO, receber_hora)],
             AGENDAR_CONFIRMACAO: [CallbackQueryHandler(confirmar_agendamento, pattern=confirmacao)],

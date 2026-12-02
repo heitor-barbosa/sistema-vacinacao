@@ -7,7 +7,7 @@ from rest_framework.test import APITestCase
 
 from contas.models import Conta
 from usuarios.models import Usuario
-from vacinacao.models import Agenda, Vacina
+from vacinacao.models import Agenda, Lote, Vacina
 
 CHAVE = "chave-do-bot-nos-testes"
 CPF_MARIA = "52998224725"
@@ -31,6 +31,11 @@ class BotAPITests(APITestCase):
         self.joao = criar_paciente("João", CPF_JOAO)
         self.vacina = Vacina.objects.create(titulo="Tríplice", doses=3, periodicidade=3, intervalo=2)
         self.outra_vacina = Vacina.objects.create(titulo="Gripe", doses=1)
+        # O agendamento reserva doses do estoque (RN05); a Gripe fica sem lote, indisponível.
+        self.lote = Lote.objects.create(
+            vacina=self.vacina, numero="L-TESTE", fabricante="Fabricante A",
+            validade=date(9999, 12, 31), quantidade=1000,
+        )
         self.usar_chat(100)
 
     def usar_chat(self, chat_id, chave=CHAVE):
@@ -121,7 +126,34 @@ class BotAPITests(APITestCase):
         self.cadastrar_maria()
         response = self.client.get("/api/bot/vacinas/")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(self.estoques_disponiveis(), {"Gripe": 0, "Tríplice": 1000})
+
+    def estoques_disponiveis(self):
+        vacinas = self.client.get("/api/bot/vacinas/").data
+        return {vacina["titulo"]: vacina["estoque_disponivel"] for vacina in vacinas}
+
+    def test_agendamento_reserva_as_doses_e_cancelamento_as_libera(self):
+        self.cadastrar_maria()
+        self.agendar()
+        self.assertEqual(self.estoques_disponiveis()["Tríplice"], 997)
+
+        primeira_dose = Agenda.objects.get(dose=1)
+        self.client.post(f"/api/bot/agendas/{primeira_dose.pk}/cancelar/")
+        self.assertEqual(self.estoques_disponiveis()["Tríplice"], 1000)
+
+        # A reserva e o cancelamento não alteram a quantidade do lote (RN06).
+        self.lote.refresh_from_db()
+        self.assertEqual(self.lote.quantidade, 1000)
+
+    def test_recusa_agendamento_sem_estoque_para_todas_as_doses(self):
+        self.cadastrar_maria()
+        self.lote.quantidade = 2
+        self.lote.save()
+
+        response = self.agendar()
+        self.assertEqual(response.status_code, 409)
+        self.assertIn("Vacina indisponível", response.data["detail"])
+        self.assertFalse(Agenda.objects.exists())
 
     def test_paciente_ve_somente_as_proprias_agendas(self):
         Agenda.objects.create(usuario=self.maria, vacina=self.outra_vacina, data="2026-12-01", hora="08:00", dose=1)
