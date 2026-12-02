@@ -44,13 +44,14 @@ export default function App() {
   return (
     <div className="aplicacao">
       <aside className="menu-lateral">
-        <div className="marca">
+        {/* A marca leva ao Início, no calendário do mês. */}
+        <button className="marca" onClick={() => abrirPeloMenu('Início')} aria-label="SIGV: voltar ao calendário do mês">
           <img className="marca-logo" src="/logo.svg" alt="" />
-          <div>
+          <span>
             <span className="marca-nome">SIGV</span>
             <span className="marca-descricao">Sistema Inteligente de Gestão da Vacinação</span>
-          </div>
-        </div>
+          </span>
+        </button>
         <nav aria-label="Menu principal">
           {MENU.map(({ grupo, paginas }) => (
             <div className="menu-grupo" key={grupo}>
@@ -66,7 +67,7 @@ export default function App() {
         </nav>
       </aside>
       <main>
-        {pagina === 'Início' && <Inicio verDia={(data) => abrirAgendas({ data })} />}
+        {pagina === 'Início' && <Inicio key={aberturaMenu} verDia={(data) => abrirAgendas({ data })} />}
         {pagina === 'Agendas' && <Agendas
           key={`${aberturaMenu}|${filtroAgendas.usuario}|${filtroAgendas.data}`}
           usuarioInicial={filtroAgendas.usuario}

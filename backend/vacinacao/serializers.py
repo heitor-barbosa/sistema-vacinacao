@@ -5,6 +5,7 @@ from rest_framework import serializers
 from rest_framework.validators import UniqueTogetherValidator
 
 from .models import Agenda, Lote, Vacina
+from .services import calcular_estoque
 
 # Prazo fixo nesta etapa para classificar um lote como "Vence em breve" (RN20).
 DIAS_VENCE_EM_BREVE = 30
@@ -14,6 +15,12 @@ class VacinaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Vacina
         fields = ["id", "titulo", "descricao", "doses", "periodicidade", "intervalo"]
+
+    def to_representation(self, vacina):
+        # Acrescenta à resposta, somente para leitura, o estoque calculado para a data atual (A05).
+        dados = super().to_representation(vacina)
+        dados.update(calcular_estoque(vacina, timezone.localdate()))
+        return dados
 
     def validate(self, attrs):
         if attrs["doses"] > 1:
@@ -64,14 +71,18 @@ class LoteFiltroSerializer(serializers.Serializer):
 class AgendaSerializer(serializers.ModelSerializer):
     usuario_nome = serializers.CharField(source="usuario.nome", read_only=True)
     vacina_titulo = serializers.CharField(source="vacina.titulo", read_only=True)
+    # Lote registrado na baixa Realizado (RN06); nulo nas demais agendas.
+    lote_numero = serializers.CharField(source="lote.numero", read_only=True, default=None)
+    lote_validade = serializers.DateField(source="lote.validade", read_only=True, default=None)
 
     class Meta:
         model = Agenda
         fields = [
             "id", "usuario", "usuario_nome", "vacina", "vacina_titulo", "data",
             "hora", "dose", "situacao", "data_situacao", "observacoes",
+            "lote", "lote_numero", "lote_validade",
         ]
-        read_only_fields = ["dose", "situacao", "data_situacao"]
+        read_only_fields = ["dose", "situacao", "data_situacao", "lote"]
 
 
 class BaixaSerializer(serializers.Serializer):

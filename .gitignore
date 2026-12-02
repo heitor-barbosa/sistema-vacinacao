@@ -8,8 +8,11 @@ venv/
 !.env.example
 *.sqlite3
 .coverage
+coverage.xml
+coverage/
 htmlcov/
 .pytest_cache/
+.scannerwork/
 # Frontend
 node_modules/
 dist/

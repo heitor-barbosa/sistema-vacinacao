@@ -1,22 +1,46 @@
-from datetime import date, timedelta
+import threading
+from datetime import date, time, timedelta
+from unittest import skipUnless
 from unittest.mock import patch
 
-from django.db import IntegrityError, transaction
-from django.test import override_settings
+from django.db import IntegrityError, connection, transaction
+from django.test import TransactionTestCase, override_settings
 from django.utils import timezone
 from rest_framework.test import APITestCase
 
 from usuarios.models import Alergia, Usuario
 from .models import Agenda, Lote, Vacina
+from .services import VacinaIndisponivel, criar_agendas
+
+
+def criar_usuario(nome="Maria"):
+    return Usuario.objects.create(
+        nome=nome, data_nascimento=date(2000, 5, 20), sexo="F",
+        logradouro="Rua A", numero=10, setor="Centro", cidade="Goiânia", uf="GO",
+    )
+
+
+def ignorar_cancelamento_por_horario(teste):
+    # Estes testes usam horários fixos (09:30) e datas já passadas; o cancelamento por não
+    # comparecimento (RN21) é testado à parte, em CancelamentoSemComparecimentoTests.
+    tolerancia = patch("vacinacao.services.TOLERANCIA_COMPARECIMENTO", timedelta(days=365 * 100))
+    tolerancia.start()
+    teste.addCleanup(tolerancia.stop)
 
 
 class VacinacaoAPITests(APITestCase):
     def setUp(self):
+        ignorar_cancelamento_por_horario(self)
         self.usuario = Usuario.objects.create(
             nome="Maria", data_nascimento=date(2000, 5, 20), sexo="F",
             logradouro="Rua A", numero=10, setor="Centro", cidade="Goiânia", uf="GO",
         )
         self.vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
+        # Com a reserva de estoque (#12), agendar exige doses disponíveis em lotes válidos.
+        Lote.objects.create(
+            vacina=self.vacina, numero="L-TESTE", fabricante="Fabricante A",
+            validade=date(9999, 12, 31), quantidade=1000,
+        )
         self.dados = {
             "usuario": self.usuario.pk, "vacina": self.vacina.pk,
             "data": "2026-11-02", "hora": "09:30:00", "observacoes": "Primeira visita",
@@ -351,3 +375,307 @@ class LoteAPITests(APITestCase):
     def test_consulta_e_exclusao_de_lote_inexistente_retornam_404(self):
         self.assertEqual(self.client.get("/api/lotes/999/").status_code, 404)
         self.assertEqual(self.client.delete("/api/lotes/999/").status_code, 404)
+
+
+class EstoqueAgendamentoTests(APITestCase):
+    def setUp(self):
+        self.usuario = criar_usuario()
+        self.vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
+        self.hoje = timezone.localdate()
+        self.inicio = self.hoje + timedelta(days=10)
+
+    def criar_lote(self, quantidade, validade=None, numero="L001"):
+        validade = validade or self.hoje + timedelta(days=365)
+        return Lote.objects.create(
+            vacina=self.vacina, numero=numero, fabricante="Fabricante A",
+            validade=validade, quantidade=quantidade,
+        )
+
+    def agendar(self, data=None):
+        return self.client.post("/api/agendas/", {
+            "usuario": self.usuario.pk, "vacina": self.vacina.pk,
+            "data": (data or self.inicio).isoformat(), "hora": "09:30:00",
+        }, format="json")
+
+    def usar_tres_doses(self):
+        self.vacina.doses = 3
+        self.vacina.periodicidade = Vacina.Periodicidade.MESES
+        self.vacina.intervalo = 1
+        self.vacina.save()
+
+    def test_reserva_todas_as_doses_sem_alterar_a_quantidade_dos_lotes(self):
+        self.usar_tres_doses()
+        lote = self.criar_lote(quantidade=3)
+        response = self.agendar()
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual([a["dose"] for a in response.data], [1, 2, 3])
+        lote.refresh_from_db()
+        self.assertEqual(lote.quantidade, 3)
+        vacina = self.client.get(f"/api/vacinas/{self.vacina.pk}/").data
+        self.assertEqual(vacina["estoque_lotes"], 3)
+        self.assertEqual(vacina["doses_reservadas"], 3)
+        self.assertEqual(vacina["estoque_disponivel"], 0)
+
+    def test_recusa_sem_estoque_para_todas_as_doses_sem_agendas_parciais(self):
+        self.usar_tres_doses()
+        self.criar_lote(quantidade=2)
+        response = self.agendar()
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(
+            response.data["detail"],
+            "Vacina indisponível: não há doses suficientes da vacina Vacina de teste em estoque. "
+            "O agendamento não foi realizado.",
+        )
+        self.assertFalse(Agenda.objects.exists())
+
+    def test_recusa_vacina_sem_lotes(self):
+        self.assertEqual(self.agendar().status_code, 409)
+        self.assertFalse(Agenda.objects.exists())
+
+    def test_desconta_as_reservas_existentes(self):
+        self.criar_lote(quantidade=1)
+        self.assertEqual(self.agendar().status_code, 201)
+        self.assertEqual(self.agendar().status_code, 409)
+        self.assertEqual(Agenda.objects.count(), 1)
+
+    def test_considera_os_lotes_validos_somente_na_data_da_primeira_dose(self):
+        self.usar_tres_doses()
+        self.criar_lote(quantidade=3, validade=self.inicio - timedelta(days=1), numero="VENCIDO")
+        self.assertEqual(self.agendar().status_code, 409)
+        # A validade vale até o próprio dia. As doses seguintes não são conferidas com a validade (D24).
+        self.criar_lote(quantidade=3, validade=self.inicio, numero="NO-DIA")
+        response = self.agendar()
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(len(response.data), 3)
+
+    def test_cancelar_ou_excluir_agenda_agendada_libera_a_reserva(self):
+        self.criar_lote(quantidade=1)
+        agenda_id = self.agendar().data[0]["id"]
+        self.client.post(f"/api/agendas/{agenda_id}/baixa/", {"situacao": "Cancelado"}, format="json")
+        response = self.agendar()
+        self.assertEqual(response.status_code, 201)
+        self.client.delete(f"/api/agendas/{response.data[0]['id']}/")
+        self.assertEqual(self.agendar().status_code, 201)
+
+    def test_vacina_informa_o_estoque_sem_disponivel_negativo(self):
+        self.criar_lote(quantidade=2)
+        self.criar_lote(quantidade=5, validade=self.hoje - timedelta(days=1), numero="VENCIDO")
+        self.agendar()
+        self.agendar()
+        # Reserva feita antes de um lote vencer: as reservas passam do estoque em lotes (RN04).
+        Agenda.objects.create(usuario=self.usuario, vacina=self.vacina, data=self.inicio, hora="09:30", dose=1)
+        vacina = self.client.get("/api/vacinas/").data[0]
+        self.assertEqual(vacina["estoque_lotes"], 2)
+        self.assertEqual(vacina["doses_reservadas"], 3)
+        self.assertEqual(vacina["estoque_disponivel"], 0)
+
+    def test_campos_de_estoque_da_vacina_sao_somente_leitura(self):
+        response = self.client.post("/api/vacinas/", {
+            "titulo": "Nova", "doses": 1, "estoque_lotes": 50, "estoque_disponivel": 50,
+        }, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["estoque_lotes"], 0)
+        self.assertEqual(response.data["doses_reservadas"], 0)
+        self.assertEqual(response.data["estoque_disponivel"], 0)
+
+
+class BaixaEstoqueTests(APITestCase):
+    def setUp(self):
+        ignorar_cancelamento_por_horario(self)
+        self.usuario = criar_usuario()
+        self.vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
+        self.hoje = timezone.localdate()
+
+    def criar_lote(self, numero, quantidade=5, dias_validade=365):
+        return Lote.objects.create(
+            vacina=self.vacina, numero=numero, fabricante="Fabricante A",
+            validade=self.hoje + timedelta(days=dias_validade), quantidade=quantidade,
+        )
+
+    def criar_agenda(self):
+        # Criada direto no banco para testar a baixa mesmo quando os lotes venceram depois da reserva.
+        return Agenda.objects.create(usuario=self.usuario, vacina=self.vacina, data=self.hoje, hora="09:30", dose=1)
+
+    def dar_baixa(self, agenda, situacao):
+        return self.client.post(f"/api/agendas/{agenda.pk}/baixa/", {"situacao": situacao}, format="json")
+
+    def test_realizado_desconta_o_lote_valido_que_vence_primeiro(self):
+        self.criar_lote("TARDIO", dias_validade=200)
+        no_dia = self.criar_lote("NO-DIA", dias_validade=0)
+        self.criar_lote("VENCIDO", dias_validade=-1)
+        self.criar_lote("ZERADO", quantidade=0, dias_validade=0)
+        agenda = self.criar_agenda()
+        disponivel_antes = self.client.get(f"/api/vacinas/{self.vacina.pk}/").data["estoque_disponivel"]
+
+        response = self.dar_baixa(agenda, "Realizado")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["lote"], no_dia.pk)
+        self.assertEqual(response.data["lote_numero"], "NO-DIA")
+        self.assertEqual(response.data["lote_validade"], self.hoje.isoformat())
+        quantidades = {lote.numero: lote.quantidade for lote in Lote.objects.all()}
+        self.assertEqual(quantidades, {"TARDIO": 5, "NO-DIA": 4, "VENCIDO": 5, "ZERADO": 0})
+        # A reserva vira consumo: o estoque disponível não muda (RN06).
+        disponivel_depois = self.client.get(f"/api/vacinas/{self.vacina.pk}/").data["estoque_disponivel"]
+        self.assertEqual(disponivel_depois, disponivel_antes)
+
+    def test_realizado_sem_lote_valido_e_recusado_e_agenda_continua_agendada(self):
+        self.criar_lote("VENCIDO", dias_validade=-1)
+        self.criar_lote("ZERADO", quantidade=0)
+        agenda = self.criar_agenda()
+
+        response = self.dar_baixa(agenda, "Realizado")
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            response.data["detail"],
+            "Não há lote válido da vacina Vacina de teste em estoque. A aplicação não foi registrada.",
+        )
+        agenda.refresh_from_db()
+        self.assertEqual(agenda.situacao, "Agendado")
+        self.assertIsNone(agenda.data_situacao)
+        self.assertIsNone(agenda.lote)
+        self.assertEqual(Lote.objects.get(numero="VENCIDO").quantidade, 5)
+
+    def test_cancelado_nao_altera_os_lotes(self):
+        self.criar_lote("L001")
+        agenda = self.criar_agenda()
+        response = self.dar_baixa(agenda, "Cancelado")
+        self.assertEqual(response.status_code, 200)
+        self.assertIsNone(response.data["lote"])
+        self.assertIsNone(response.data["lote_numero"])
+        self.assertEqual(Lote.objects.get().quantidade, 5)
+
+    def test_nova_baixa_e_recusada_e_nao_desconta_de_novo(self):
+        self.criar_lote("L001")
+        realizada = self.criar_agenda()
+        cancelada = self.criar_agenda()
+        self.dar_baixa(realizada, "Realizado")
+        self.dar_baixa(cancelada, "Cancelado")
+        for agenda, situacao in [
+            (realizada, "Realizado"), (realizada, "Cancelado"), (cancelada, "Realizado"), (cancelada, "Cancelado"),
+        ]:
+            with self.subTest(agenda=agenda.pk, situacao=situacao):
+                response = self.dar_baixa(agenda, situacao)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(
+                    response.data["detail"], "Somente agendas com situação Agendado podem receber baixa.",
+                )
+        self.assertEqual(Lote.objects.get().quantidade, 4)
+        self.assertEqual(Agenda.objects.get(pk=realizada.pk).situacao, "Realizado")
+        self.assertEqual(Agenda.objects.get(pk=cancelada.pk).situacao, "Cancelado")
+
+    def test_excluir_agenda_realizada_nao_devolve_a_dose(self):
+        lote = self.criar_lote("L001")
+        agenda = self.criar_agenda()
+        self.dar_baixa(agenda, "Realizado")
+        self.assertEqual(self.client.delete(f"/api/agendas/{agenda.pk}/").status_code, 204)
+        lote.refresh_from_db()
+        self.assertEqual(lote.quantidade, 4)
+
+    def test_consultas_de_agenda_informam_o_lote_utilizado(self):
+        self.criar_lote("L001")
+        agenda = self.criar_agenda()
+        self.dar_baixa(agenda, "Realizado")
+        for url in [f"/api/agendas/{agenda.pk}/", "/api/agendas/", "/api/agendas/hoje/"]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                dados = response.data if url.endswith(f"{agenda.pk}/") else response.data[0]
+                self.assertEqual(dados["lote_numero"], "L001")
+                self.assertEqual(dados["lote_validade"], (self.hoje + timedelta(days=365)).isoformat())
+
+    def test_lote_nao_e_aceito_no_agendamento(self):
+        lote = self.criar_lote("L001")
+        response = self.client.post("/api/agendas/", {
+            "usuario": self.usuario.pk, "vacina": self.vacina.pk, "data": self.hoje.isoformat(),
+            "hora": "09:30:00", "lote": lote.pk,
+        }, format="json")
+        self.assertEqual(response.status_code, 201)
+        self.assertIsNone(response.data[0]["lote"])
+
+
+class CancelamentoSemComparecimentoTests(APITestCase):
+    def setUp(self):
+        self.usuario = criar_usuario()
+        self.vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
+        self.agora = timezone.localtime()
+        Lote.objects.create(
+            vacina=self.vacina, numero="L001", fabricante="Fabricante A",
+            validade=self.agora.date() + timedelta(days=365), quantidade=1,
+        )
+
+    def criar_agenda(self, minutos_atras):
+        horario = self.agora - timedelta(minutes=minutos_atras)
+        return Agenda.objects.create(
+            usuario=self.usuario, vacina=self.vacina, data=horario.date(), hora=horario.time(), dose=1,
+        )
+
+    def test_cancela_apos_30_minutos_do_horario_com_a_data_do_agendamento(self):
+        agenda = self.criar_agenda(minutos_atras=31)
+        response = self.client.get(f"/api/agendas/{agenda.pk}/")
+        self.assertEqual(response.data["situacao"], "Cancelado")
+        self.assertEqual(response.data["data_situacao"], agenda.data.isoformat())
+
+    def test_mantem_agendado_dentro_da_tolerancia(self):
+        agenda = self.criar_agenda(minutos_atras=29)
+        response = self.client.get("/api/agendas/")
+        self.assertEqual(response.data[0]["id"], agenda.pk)
+        self.assertEqual(response.data[0]["situacao"], "Agendado")
+
+    def test_cancela_agendas_de_dias_anteriores(self):
+        agenda = self.criar_agenda(minutos_atras=60 * 24 * 3)
+        self.client.get("/api/agendas/")
+        agenda.refresh_from_db()
+        self.assertEqual(agenda.situacao, Agenda.Situacao.CANCELADO)
+
+    def test_libera_a_reserva_no_estoque(self):
+        self.criar_agenda(minutos_atras=31)
+        response = self.client.get(f"/api/vacinas/{self.vacina.pk}/")
+        self.assertEqual(response.data["doses_reservadas"], 0)
+        self.assertEqual(response.data["estoque_disponivel"], 1)
+
+    def test_baixa_apos_a_tolerancia_e_recusada_sem_consumir_lote(self):
+        agenda = self.criar_agenda(minutos_atras=31)
+        response = self.client.post(f"/api/agendas/{agenda.pk}/baixa/", {"situacao": "Realizado"}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(Lote.objects.get().quantidade, 1)
+
+    def test_nao_altera_agendas_realizadas(self):
+        agenda = self.criar_agenda(minutos_atras=60)
+        agenda.situacao = Agenda.Situacao.REALIZADO
+        agenda.data_situacao = self.agora.date()
+        agenda.save()
+        self.client.get("/api/agendas/")
+        agenda.refresh_from_db()
+        self.assertEqual(agenda.situacao, Agenda.Situacao.REALIZADO)
+
+
+@skipUnless(connection.vendor == "postgresql", "O SQLite não tem bloqueio de linhas; o teste roda no PostgreSQL do CI.")
+class AgendamentoSimultaneoTests(TransactionTestCase):
+    def test_agendamento_simultaneo_espera_o_bloqueio_e_respeita_o_saldo(self):
+        usuario = criar_usuario()
+        vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
+        Lote.objects.create(vacina=vacina, numero="L001", fabricante="A", validade=date(2099, 12, 31), quantidade=1)
+        dados = {"usuario": usuario, "vacina": vacina, "data": date(2099, 1, 10), "hora": time(9, 30)}
+        resultado = {}
+
+        def agendar_em_outra_conexao():
+            try:
+                criar_agendas(**dados)
+                resultado["situacao"] = "criado"
+            except VacinaIndisponivel:
+                resultado["situacao"] = "recusado"
+            finally:
+                connection.close()
+
+        # O primeiro agendamento reserva a única dose e mantém os lotes bloqueados até o commit.
+        with transaction.atomic():
+            criar_agendas(**dados)
+            outro = threading.Thread(target=agendar_em_outra_conexao)
+            outro.start()
+            outro.join(timeout=1)
+            self.assertTrue(outro.is_alive(), "O segundo agendamento deveria esperar o bloqueio dos lotes.")
+
+        outro.join(timeout=10)
+        self.assertEqual(resultado.get("situacao"), "recusado")
+        self.assertEqual(Agenda.objects.count(), 1)

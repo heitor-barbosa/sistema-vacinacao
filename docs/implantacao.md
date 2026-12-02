@@ -36,8 +36,10 @@ O pipeline fica em [.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.yml)
 
 Jobs:
 
-1. **Backend — testes:** instala as dependências e executa `pip check`, `manage.py check`, a verificação de migrations pendentes, os testes com SQLite em memória e os mesmos testes em um **PostgreSQL real**, criado pelo próprio GitHub Actions. Assim, a integração com o PostgreSQL passa a ser conferida a cada mudança.
-2. **Frontend — testes e build:** `npm ci`, `npm test` e `npm run build`.
+O job **SonarQube — backend e frontend** aguarda os jobs de backend e frontend e baixa seus relatórios de cobertura antes de executar a análise estática. Ele roda nos mesmos eventos do workflow, exceto PRs de forks, que não recebem o secret `SONAR_TOKEN`. O scanner não inicia a aplicação e não repete os testes. A publicação das imagens continua dependendo dos testes e do build, sem depender do Sonar. A configuração e o registro do diagnóstico inicial estão em [analise-estatica.md](analise-estatica.md).
+
+1. **Backend — testes:** instala `requirements-dev.txt` (dependências da aplicação e Coverage.py) e executa `pip check`, `manage.py check`, a verificação de migrations pendentes, os testes com SQLite em memória sob medição de cobertura e os mesmos testes em um **PostgreSQL real**, criado pelo próprio GitHub Actions. Gera `backend/coverage.xml` e o publica como artefato para o Sonar. A cobertura usa SQLite; os testes de integração com PostgreSQL continuam sendo executados separadamente.
+2. **Frontend — testes e build:** `npm ci`, `npm run test:coverage` (Vitest com V8 e um worker) e `npm run build`. Publica `frontend/coverage/lcov.info` como artefato para o Sonar.
 3. **Imagem Docker:** constrói as imagens do backend e do frontend. Na `main`, publica-as como `ghcr.io/heitor-barbosa/sistema-vacinacao-backend` e `ghcr.io/heitor-barbosa/sistema-vacinacao-frontend`, com as tags `latest` e `sha-<commit>`.
 4. **Deploy:** somente na `main`. Chama as URLs de deploy cadastradas nos segredos `DEPLOY_HOOK_BACKEND` e `DEPLOY_HOOK_FRONTEND`. Enquanto elas não existirem, o job termina com sucesso e apenas avisa que a hospedagem ainda não foi configurada.
 

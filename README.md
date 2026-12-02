@@ -14,6 +14,8 @@ Projeto acadêmico desenvolvido para as disciplinas de Software para Persistênc
 - [Planejamento da evolução para o SIGV](docs/planejamento.md)
 - [Estoque de vacinas e regras de agendamento (proposta)](docs/estoque-e-regras-agendamento.md)
 - [Implantação e CI/CD](docs/implantacao.md)
+- [Análise estática com SonarQube Cloud](docs/analise-estatica.md)
+- [Leitura de código e dívida técnica](docs/leitura-codigo-divida-tecnica.md)
 - [Orientações para agentes](AGENTS.md)
 
 ## Tecnologias escolhidas
@@ -71,8 +73,11 @@ sistema-vacinacao/
 - Baixa de uma agenda como realizada ou cancelada, registrando a data do dia em `data_situacao`.
 - Visualização dos agendamentos de cada paciente com data, situação, vacina e dose.
 - Cadastro, consulta, listagem e exclusão de lotes de vacinas, com a classificação da validade.
+- Reserva de estoque no agendamento: cada dose agendada reserva uma unidade, e sem estoque disponível o agendamento é recusado com uma mensagem de indisponibilidade, sem criar nenhuma dose.
+- Consumo do lote na aplicação: na baixa Realizado, o sistema escolhe o lote válido que vence primeiro, desconta uma dose e informa o lote usado; sem lote válido, a baixa é recusada.
+- Apresentação do estoque nas telas: doses em lotes válidos, reservadas e disponíveis no Estoque, disponibilidade em Vacinas e no Novo agendamento, e o lote aplicado na consulta das agendas.
 
-A API implementa os itens 1 a 6. O estoque de vacinas está [especificado](docs/estoque-e-regras-agendamento.md) e em implementação: controle por lotes e validade, reserva no agendamento e escolha automática do lote na aplicação. Por enquanto, apenas o cadastro de lotes está disponível, pela API e pela tela Estoque. Sem estoque disponível, o agendamento é recusado com uma mensagem de indisponibilidade. A proposta permanece candidata à funcionalidade adicional do Item 7, conforme decisão pendente D01.
+A API implementa os itens 1 a 6. O estoque de vacinas está [especificado](docs/estoque-e-regras-agendamento.md) e implementado: controle por lotes e validade, reserva no agendamento e escolha automática do lote na aplicação, pela API e pelas telas. A proposta permanece candidata à funcionalidade adicional do Item 7, conforme decisão pendente D01.
 
 **Escopo atual (23/11/2026):** por decisão do responsável, os próximos passos são o estoque por lotes com validade e reservas e a integração com o Telegram para o próprio paciente agendar vacinação. Foram retiradas da proposta a regra adicional de reaplicação e a lista de espera. A geração automática de doses continua usando os campos existentes `doses`, `periodicidade` e `intervalo`. As demais funcionalidades do SIGV, listadas no [planejamento](docs/planejamento.md), ficam como referência e não serão iniciadas sem nova decisão. O frontend oferece as quatro telas essenciais, com a listagem na página e o cadastro e a consulta em telas próprias, sem login ou edição, além de menu lateral e uma página Início com resumo e calendário, solicitados pelo responsável.
 
@@ -130,6 +135,8 @@ Abra `http://localhost:8080`. Detalhes, variáveis e o passo a passo do deploy e
 ## CI/CD
 
 A cada pull request e push nas branches `main` e `develop`, o GitHub Actions executa os testes do backend (SQLite e PostgreSQL), os testes e o build do frontend e a construção das imagens Docker. Na `main`, também publica as imagens no GitHub Container Registry e aciona o deploy, quando a hospedagem estiver configurada. Veja o [guia de implantação](docs/implantacao.md#2-pipeline-de-cicd).
+
+O workflow também envia a análise estática do backend e do frontend ao SonarQube Cloud, usando o secret `SONAR_TOKEN`. O job de análise aguarda os testes e o build e importa os relatórios de cobertura gerados com Coverage.py e Vitest. PRs de forks não executam esse job por não receberem o secret. A configuração e o roteiro para registrar as evidências estão no [guia de análise estática](docs/analise-estatica.md).
 
 ## Entregáveis acadêmicos
 

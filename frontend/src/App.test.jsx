@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App.jsx';
 import { requisicao } from './api.js';
-import { dataHoje } from './utils.js';
+import { dataHoje, diasDoCalendario, formatarData } from './utils.js';
 
 vi.mock('./api.js', () => ({ requisicao: vi.fn() }));
 
@@ -13,7 +13,18 @@ let vacinas;
 let agendas;
 let lotes;
 
-// Respostas controladas do contrato da API. O cálculo das doses é testado no backend.
+// Campos de estoque como a API devolve: lotes não vencidos menos as agendas Agendado (RN03, RN04).
+function comEstoque(vacina) {
+  const lotesValidos = lotes.filter((lote) => lote.vacina === vacina.id && lote.situacao_validade !== 'Vencido');
+  const estoqueLotes = lotesValidos.reduce((total, lote) => total + lote.quantidade, 0);
+  const reservadas = agendas.filter((agenda) => agenda.vacina === vacina.id && agenda.situacao === 'Agendado').length;
+  return {
+    ...vacina, estoque_lotes: estoqueLotes, doses_reservadas: reservadas,
+    estoque_disponivel: Math.max(estoqueLotes - reservadas, 0),
+  };
+}
+
+// Respostas controladas do contrato da API. O cálculo das doses e a escolha do lote são testados no backend.
 async function apiSimulada(caminho, { method = 'GET', dados } = {}) {
   const url = new URL(caminho, 'http://api.test');
   const partes = url.pathname.split('/').filter(Boolean);
@@ -28,6 +39,7 @@ async function apiSimulada(caminho, { method = 'GET', dados } = {}) {
         if (url.searchParams.get(campo)) lista = lista.filter((item) => String(item[campo]) === url.searchParams.get(campo));
       }
     }
+    if (recurso === 'vacinas') lista = lista.map(comEstoque);
     return structuredClone(lista);
   }
   if (method === 'DELETE') {
@@ -38,6 +50,7 @@ async function apiSimulada(caminho, { method = 'GET', dados } = {}) {
   if (recurso === 'agendas' && partes[2] === 'baixa') {
     const agenda = agendas.find((item) => item.id === id);
     Object.assign(agenda, dados, { data_situacao: dataHoje() });
+    if (dados.situacao === 'Realizado') Object.assign(agenda, { lote: 7, lote_numero: 'L007', lote_validade: '2027-03-31' });
     return structuredClone(agenda);
   }
   if (recurso === 'agendas') {
@@ -149,10 +162,13 @@ describe('telas essenciais', () => {
     render(<App />);
     await abrirEstoque(user);
     const anual = screen.getByRole('button', { name: /^Vacina anual/ });
-    expect(anual.textContent).toContain('30doses em lotes válidos');
-    expect(anual.textContent).toContain('2 lote(s)');
-    expect(anual.textContent).toContain('1 vence(m) em breve');
-    expect(anual.textContent).toContain('1 vencido(s)');
+    expect(anual.textContent).toContain('30doses disponíveis');
+    expect(anual.textContent).toContain('30 doses em lotes válidos');
+    expect(anual.textContent).toContain('0 doses reservadas');
+    expect(anual.textContent).toContain('2 lotes');
+    expect(anual.textContent).not.toContain('Reservas acima do estoque');
+    expect(anual.textContent).toContain('1 lote vence em breve');
+    expect(anual.textContent).toContain('1 lote vencido');
     expect(screen.getByRole('button', { name: /^Vacina mensal/ }).textContent).toContain('Nenhum lote cadastrado');
 
     await user.click(anual);
@@ -199,7 +215,30 @@ describe('telas essenciais', () => {
     expect(painel.textContent).toContain('Lote L001');
     expect(painel.textContent).toContain('31/03/2027');
     expect(painel.textContent).toContain('100 doses');
-    expect(screen.getByText('100 doses em lotes válidos · 1 lote(s)')).toBeTruthy();
+    expect(screen.getByText(/doses disponíveis/).textContent).toBe('100 doses disponíveis · 100 em lotes válidos · 0 reservada(s) · 1 lote(s)');
+  });
+
+  it('mostra as reservas e destaca quando elas passam do estoque em lotes', async () => {
+    const user = userEvent.setup();
+    lotes = [{
+      id: 1, vacina: 1, vacina_titulo: 'Vacina mensal', numero: 'L001', fabricante: 'Fabricante A',
+      validade: '2027-03-31', quantidade: 1, situacao_validade: 'Valido',
+    }];
+    const base = { usuario: 1, usuario_nome: 'Maria', vacina: 1, vacina_titulo: 'Vacina mensal', hora: '09:30:00', situacao: 'Agendado', data_situacao: null };
+    agendas = [{ ...base, id: 1, data: '2027-01-10', dose: 1 }, { ...base, id: 2, data: '2027-02-10', dose: 2 }];
+    render(<App />);
+    await abrirEstoque(user);
+    const cartao = screen.getByRole('button', { name: /^Vacina mensal/ });
+    expect(cartao.textContent).toContain('0doses disponíveis');
+    expect(cartao.textContent).toContain('1 dose em lotes válidos');
+    expect(cartao.textContent).toContain('2 doses reservadas');
+    expect(cartao.textContent).toContain('Reservas acima do estoque');
+    await user.click(cartao);
+    expect(screen.getByText(/há mais doses reservadas do que doses em lotes válidos/)).toBeTruthy();
+
+    await abrirPagina(user, 'Vacinas');
+    const linha = screen.getByRole('row', { name: /Vacina mensal/ });
+    expect(within(linha).getAllByRole('cell')[4].textContent).toBe('0');
   });
 
   it('mantém o lote e mostra a mensagem da API quando ele já foi utilizado', async () => {
@@ -258,6 +297,88 @@ describe('telas essenciais', () => {
     expect(filtros.getByRole('combobox', { name: 'Paciente' }).value).toBe('1');
   });
 
+  it('lista no tooltip todas as vacinas cujas linhas passam pelo mesmo ponto', async () => {
+    const user = userEvent.setup();
+    const base = { usuario: 1, usuario_nome: 'Maria', hora: '09:00:00', observacoes: '', dose: 1, situacao: 'Realizado' };
+    agendas = [
+      { ...base, id: 1, vacina: 1, vacina_titulo: 'Vacina mensal', data: '2020-03-05', data_situacao: '2020-03-05' },
+      { ...base, id: 2, vacina: 2, vacina_titulo: 'Vacina anual', data: '2020-03-20', data_situacao: '2020-03-20' },
+      { ...base, id: 3, vacina: 3, vacina_titulo: 'Vacina de reforço', data: '2020-05-02', data_situacao: '2020-05-02' },
+    ];
+    render(<App />);
+    await abrirPagina(user, 'Pacientes');
+    await user.click(screen.getByRole('button', { name: 'Ver agendamentos' }));
+    const ondas = await screen.findByRole('region', { name: 'Doses aplicadas por vacina' });
+
+    // As duas primeiras vacinas sobem no mesmo mês até o mesmo total: as linhas ficam sobrepostas.
+    await user.hover(within(ondas).getByLabelText('Vacina anual: Dose 1 aplicada em 20/03/2020'));
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.textContent).toContain('Vacina anualDose 1 aplicada em 20/03/2020');
+    expect(tooltip.textContent).toContain('Vacina mensalDose 1 aplicada em 05/03/2020');
+    expect(tooltip.textContent).not.toContain('Vacina de reforço');
+    expect(tooltip.textContent).toContain('Total aplicado em cada vacina: 1 dose(s)');
+    // As linhas do ponto continuam acesas e se afastam em leque, na ordem da legenda; a outra fica apagada e no lugar.
+    const series = [...ondas.querySelectorAll('.ondas-serie')];
+    expect(ondas.querySelectorAll('.ondas-serie.apagada')).toHaveLength(1);
+    expect(series.map((serie) => serie.style.transform)).toEqual(['translateY(-5px)', 'translateY(5px)', 'translateY(0px)']);
+    // O fundo do gráfico (grade e linhas apagadas) fica desfocado pelo CSS enquanto há destaque.
+    expect(ondas.querySelector('svg').getAttribute('class')).toBe('ondas com-destaque');
+
+    // Ao tirar o cursor, as linhas voltam à posição original.
+    await user.unhover(ondas.querySelector('svg'));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    expect(series.map((serie) => serie.style.transform)).toEqual(['translateY(0px)', 'translateY(0px)', 'translateY(0px)']);
+    expect(ondas.querySelector('svg').getAttribute('class')).toBe('ondas');
+  });
+
+  it('mostra a análise do paciente com situação, pontualidade e progresso por vacina', async () => {
+    const user = userEvent.setup();
+    const base = { usuario: 1, usuario_nome: 'Maria', hora: '09:00:00', observacoes: '' };
+    const mensal = { ...base, vacina: 1, vacina_titulo: 'Vacina mensal' };
+    const anual = { ...base, vacina: 2, vacina_titulo: 'Vacina anual' };
+    agendas = [
+      { ...mensal, id: 1, dose: 1, data: '2020-01-10', situacao: 'Realizado', data_situacao: '2020-01-10' },
+      { ...mensal, id: 2, dose: 2, data: '2020-02-10', situacao: 'Realizado', data_situacao: '2020-02-15' },
+      { ...mensal, id: 3, dose: 3, data: '2020-03-10', situacao: 'Agendado', data_situacao: null },
+      { ...anual, id: 4, dose: 1, data: '2020-01-20', situacao: 'Cancelado', data_situacao: '2020-01-18' },
+      { ...anual, id: 5, dose: 2, data: '2099-01-20', situacao: 'Agendado', data_situacao: null },
+    ];
+    render(<App />);
+    await abrirPagina(user, 'Pacientes');
+    await user.click(screen.getByRole('button', { name: 'Ver agendamentos' }));
+    const analise = await screen.findByRole('region', { name: 'Análise do paciente' });
+
+    const situacao = within(analise).getByRole('region', { name: 'Situação dos agendamentos' });
+    expect(within(situacao).getByRole('img', { name: 'Taxa de cancelamento: 20%' })).toBeTruthy();
+    expect(situacao.textContent).toContain('Realizadas: 2 (40%)');
+    expect(situacao.textContent).toContain('Agendadas: 2 (40%)');
+
+    // Ondas: uma linha por vacina tomada, com as doses aplicadas acumuladas; a vacina sem dose aplicada fica de fora.
+    const ondas = within(analise).getByRole('region', { name: 'Doses aplicadas por vacina' });
+    expect(within(ondas).getByRole('group', { name: 'Vacina mensal: 2 dose(s) aplicada(s)' })).toBeTruthy();
+    expect(ondas.querySelectorAll('.ondas-linha')).toHaveLength(1);
+    const pontos = [...ondas.querySelectorAll('.ondas-ponto')];
+    expect(pontos.map((ponto) => ponto.getAttribute('aria-label'))).toEqual([
+      'Vacina mensal: Dose 1 aplicada em 10/01/2020', 'Vacina mensal: Dose 2 aplicada em 15/02/2020',
+    ]);
+    expect(ondas.textContent).not.toContain('Vacina anual');
+
+    // Ao passar o cursor no ponto, o tooltip mostra a vacina, a data da aplicação e o total até ali.
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    await user.hover(pontos[1]);
+    const tooltip = screen.getByRole('tooltip');
+    expect(tooltip.textContent).toContain('Vacina mensal');
+    expect(tooltip.textContent).toContain('Dose 2 aplicada em 15/02/2020');
+    expect(tooltip.textContent).toContain('Total aplicado: 2 dose(s)');
+    await user.unhover(ondas.querySelector('svg'));
+    expect(screen.queryByRole('tooltip')).toBeNull();
+
+    // Com outro filtro além do paciente, a lista fica parcial e a análise deixa de aparecer.
+    await user.selectOptions(within(screen.getByRole('region', { name: 'Filtros de agendas' })).getByRole('combobox', { name: 'Situação' }), 'Realizado');
+    await screen.findByRole('table');
+    expect(screen.queryByRole('region', { name: 'Análise do paciente' })).toBeNull();
+  });
+
   it('cria as doses, aplica baixa, filtra e exclui somente a agenda escolhida', async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -280,8 +401,12 @@ describe('telas essenciais', () => {
     expect(screen.getByRole('row', { name: /31\/03\/2028/ })).toBeTruthy();
     await user.click(within(primeira).getByRole('button', { name: 'Realizar' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar' }));
-    await screen.findByText('Agenda marcada como Realizado.');
+    await screen.findByText('Aplicação registrada com o lote L007, validade 31/03/2027.');
     expect(requisicao).toHaveBeenCalledWith('/agendas/1/baixa/', { method: 'POST', dados: { situacao: 'Realizado' } });
+    const realizada = await screen.findByRole('row', { name: /31\/01\/2028/ });
+    await user.click(within(realizada).getByRole('button', { name: 'Consultar' }));
+    expect(screen.getByRole('region', { name: 'Dados da agenda' }).textContent).toContain('Lote aplicadolote L007, validade 31/03/2027');
+    await user.click(screen.getByRole('button', { name: 'Fechar detalhes' }));
     const segunda = await screen.findByRole('row', { name: /29\/02\/2028/ });
     await user.click(within(segunda).getByRole('button', { name: 'Cancelar agenda' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar' }));
@@ -296,6 +421,33 @@ describe('telas essenciais', () => {
     await screen.findByText('Agenda excluída.');
     expect(agendas.map((item) => item.id)).toEqual([1, 3]);
     expect(requisicao).toHaveBeenCalledWith('/agendas/2/', { method: 'DELETE' });
+  });
+
+  it('mostra o estoque no agendamento e mantém o formulário aberto quando a vacina está indisponível', async () => {
+    const user = userEvent.setup();
+    const indisponivel = 'Vacina indisponível: não há doses suficientes da vacina Vacina mensal em estoque. O agendamento não foi realizado.';
+    lotes = [{
+      id: 1, vacina: 1, vacina_titulo: 'Vacina mensal', numero: 'L001', fabricante: 'Fabricante A',
+      validade: '2027-03-31', quantidade: 2, situacao_validade: 'Valido',
+    }];
+    requisicao.mockImplementation((caminho, opcoes = {}) => {
+      if (caminho === '/agendas/' && opcoes.method === 'POST') return Promise.reject(new Error(indisponivel));
+      return apiSimulada(caminho, opcoes);
+    });
+    render(<App />);
+    await abrirPagina(user, 'Agendas');
+    await user.click(screen.getByRole('button', { name: 'Novo agendamento', exact: true }));
+    const formulario = within(screen.getByRole('region', { name: 'Cadastro de agendamento' }));
+    await user.selectOptions(formulario.getByRole('combobox', { name: 'Paciente' }), '1');
+    await user.selectOptions(formulario.getByRole('combobox', { name: 'Vacina' }), '1');
+    expect(formulario.getByText(/Estoque disponível hoje: 2 dose\(s\)\./)).toBeTruthy();
+    expect(formulario.getByText(/o estoque disponível não cobre todas as doses do esquema/)).toBeTruthy();
+    await user.type(formulario.getByLabelText('Horário'), '09:30');
+    await user.click(formulario.getByRole('button', { name: 'Salvar agendamento' }));
+    expect((await screen.findByRole('alert')).textContent).toContain(indisponivel);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Novo agendamento');
+    expect(formulario.getByLabelText('Horário').value).toBe('09:30');
+    expect(agendas).toEqual([]);
   });
 
   it('abre cadastros e consultas em telas próprias, separadas da listagem', async () => {
@@ -358,7 +510,7 @@ describe('telas essenciais', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('abre a visão do dia por horário, dá baixa e abre as agendas desse dia', async () => {
+  it('abre no mês e, ao clicar no dia, mostra a visão do dia por horário, dá baixa e abre as agendas desse dia', async () => {
     const user = userEvent.setup();
     const hoje = dataHoje();
     const dia = Number(hoje.split('-')[2]);
@@ -372,14 +524,26 @@ describe('telas essenciais', () => {
     ];
     render(<App />);
     const calendario = await screen.findByRole('region', { name: 'Calendário de agendamentos' });
+    // A altura de cada semana depende do número de semanas do mês, informado ao CSS.
+    const [ano, mes] = hoje.split('-').map(Number);
+    const semanas = Math.ceil(diasDoCalendario(ano, mes - 1).length / 7);
+    expect(calendario.querySelector('.calendario-grade').style.getPropertyValue('--semanas')).toBe(String(semanas));
     expect(requisicao).toHaveBeenCalledWith('/agendas/', expect.any(Object));
+    expect(screen.getByRole('combobox', { name: 'Visualização' }).value).toBe('Mês');
+    expect(calendario.querySelector('.calendario-grade').className).not.toContain('compacto');
     expect(screen.queryByRole('region', { name: 'Agendamentos do dia' })).toBeNull();
     const celula = within(calendario).getByRole('button', { name: new RegExp(`^${dia} de .*: 2 agendamento`) });
     expect(celula.getAttribute('aria-current')).toBe('date');
+    // O cabeçalho do dia mantém o número e o total; o horário e o nome ficam em partes separadas do evento.
+    expect(celula.querySelector('.dia-cabecalho').textContent).toBe(`${dia}2`);
+    expect(within(celula).getByText('09:30').className).toBe('evento-hora');
     expect(screen.getByRole('region', { name: 'Resumo das agendas' }).textContent).toContain('2Agendas de hoje');
 
     await user.click(celula);
-    expect(calendario.className).toContain('compacto');
+    expect(screen.getByRole('combobox', { name: 'Visualização' }).value).toBe('Dia');
+    // Na visão do dia, o minicalendário compacto fica ao lado, com o dia selecionado.
+    expect(calendario.querySelector('.calendario-grade').className).toContain('compacto');
+    expect(within(calendario).getByRole('button', { name: new RegExp(`^${dia} de .*: 2 agendamento`) }).getAttribute('aria-pressed')).toBe('true');
     const visaoDoDia = screen.getByRole('region', { name: 'Agendamentos do dia' });
     const faixa09 = within(visaoDoDia).getByRole('listitem', { name: '09:00: 1 agendamento(s)' });
     expect(faixa09.textContent).toContain('09:30 · Maria');
@@ -390,23 +554,95 @@ describe('telas essenciais', () => {
 
     await user.click(within(faixa09).getByRole('button', { name: 'Realizar' }));
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar' }));
-    expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Agenda de Maria marcada como Realizado.');
+    expect(await screen.findByRole('status')).toHaveProperty('textContent', 'Maria: Aplicação registrada com o lote L007, validade 31/03/2027.');
     expect(requisicao).toHaveBeenCalledWith('/agendas/1/baixa/', { method: 'POST', dados: { situacao: 'Realizado' } });
     expect(within(faixa09).queryByRole('button', { name: 'Realizar' })).toBeNull();
+    // Data da baixa, lote e validade aparecem como tags no card.
+    const tags = [...faixa09.querySelectorAll('.tag')].map((tag) => tag.textContent);
+    expect(tags).toEqual([`Realizado em ${hoje.split('-').reverse().join('/')}`, 'Lote L007', 'Validade 31/03/2027']);
+    expect(faixa09.querySelector('.tag').className).toBe('tag realizado');
 
     await user.click(screen.getByRole('button', { name: 'Próximo dia' }));
     expect(visaoDoDia.textContent).toContain('0 agendamento(s)');
     await user.click(screen.getByRole('button', { name: 'Hoje' }));
     expect(visaoDoDia.textContent).toContain('09:30 · Maria');
 
-    await user.click(screen.getByRole('button', { name: 'Voltar ao mês' }));
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Visualização' }), 'Mês');
     expect(screen.queryByRole('region', { name: 'Agendamentos do dia' })).toBeNull();
-    expect(calendario.className).not.toContain('compacto');
+    expect(calendario.querySelector('.calendario-grade').className).not.toContain('compacto');
 
-    await user.click(celula);
+    // No último dia do mês, "Próximo dia" muda o mês e recria as células; por isso, busca a célula de novo.
+    const celulaDeHoje = within(calendario).getByRole('button', { name: new RegExp(`^${dia} de .*: 2 agendamento`) });
+    await user.click(celulaDeHoje);
     await user.click(screen.getByRole('button', { name: 'Gerenciar este dia' }));
     await screen.findByRole('table');
     expect(requisicao).toHaveBeenCalledWith(`/agendas/?data=${hoje}`, expect.any(Object));
     expect(within(screen.getByRole('region', { name: 'Filtros de agendas' })).getByLabelText('Data').value).toBe(hoje);
+  });
+
+  it('marca os dias passados, que continuam acessíveis, e volta ao mês pela logo', async () => {
+    const user = userEvent.setup();
+    const dia = Number(dataHoje().split('-')[2]);
+    render(<App />);
+    const calendario = await screen.findByRole('region', { name: 'Calendário de agendamentos' });
+    const celulaDeHoje = within(calendario).getByRole('button', { name: new RegExp(`^${dia} de `) });
+    expect(celulaDeHoje.className).not.toContain('passado');
+
+    await user.click(screen.getByRole('button', { name: 'Mês anterior' }));
+    const diaPassado = within(calendario).getByRole('button', { name: /^1 de / });
+    expect(diaPassado.className).toContain('passado');
+    await user.click(diaPassado);
+    expect(screen.getByRole('region', { name: 'Agendamentos do dia' })).toBeTruthy();
+    expect(within(calendario).getByRole('button', { name: /^1 de / }).getAttribute('aria-pressed')).toBe('true');
+
+    await user.click(screen.getByRole('button', { name: 'SIGV: voltar ao calendário do mês' }));
+    await screen.findByRole('region', { name: 'Calendário de agendamentos' });
+    expect(screen.getByRole('combobox', { name: 'Visualização' }).value).toBe('Mês');
+    expect(screen.queryByRole('region', { name: 'Agendamentos do dia' })).toBeNull();
+  });
+
+  it('mostra a semana por horário e o ano inteiro, e abre o dia escolhido', async () => {
+    const user = userEvent.setup();
+    const hoje = dataHoje();
+    agendas = [{
+      id: 1, usuario: 1, usuario_nome: 'Maria', vacina: 1, vacina_titulo: 'Vacina mensal',
+      data: hoje, hora: '10:15:00', dose: 1, situacao: 'Agendado', data_situacao: null, observacoes: '',
+    }];
+    render(<App />);
+    const calendario = await screen.findByRole('region', { name: 'Calendário de agendamentos' });
+    const visualizacao = screen.getByRole('combobox', { name: 'Visualização' });
+
+    await user.selectOptions(visualizacao, 'Semana');
+    const semana = screen.getByRole('region', { name: 'Agendamentos da semana' });
+    const cabecalhos = within(semana).getAllByRole('button', { name: /^Abrir o dia / });
+    expect(cabecalhos).toHaveLength(7);
+    expect(within(semana).getByRole('button', { name: `Abrir o dia ${formatarData(hoje)}` }).getAttribute('aria-current')).toBe('date');
+    expect(within(semana).getByText('10:15').closest('.semana-linha').textContent).toContain('10:00');
+    expect(calendario.textContent).toContain('1 agendamento(s) neste período');
+    await user.click(screen.getByRole('button', { name: 'Próxima semana' }));
+    expect(within(semana).queryByText('10:15')).toBeNull();
+    expect(calendario.textContent).toContain('0 agendamento(s) neste período');
+    await user.click(screen.getByRole('button', { name: 'Hoje' }));
+
+    await user.selectOptions(visualizacao, 'Ano');
+    expect(within(calendario).getByRole('heading', { level: 2 }).textContent).toBe(hoje.slice(0, 4));
+    expect(calendario.querySelectorAll('.calendario-ano .calendario-grade')).toHaveLength(12);
+    const diaDeHoje = within(calendario).getByRole('button', { name: /: 1 agendamento/ });
+    expect(diaDeHoje.getAttribute('aria-current')).toBe('date');
+
+    await user.click(diaDeHoje);
+    expect(visualizacao.value).toBe('Dia');
+    const visaoDoDia = screen.getByRole('region', { name: 'Agendamentos do dia' });
+    expect(within(visaoDoDia).getByRole('listitem', { name: '10:00: 1 agendamento(s)' })).toBeTruthy();
+
+    // As setas do minicalendário trocam só o mês exibido nele; o dia aberto continua o mesmo.
+    const tituloDoMini = () => within(calendario).getByRole('heading', { level: 3 }).textContent;
+    const mesAberto = tituloDoMini();
+    await user.click(screen.getByRole('button', { name: 'Próximo mês no minicalendário' }));
+    expect(tituloDoMini()).not.toBe(mesAberto);
+    expect(within(calendario).queryByRole('button', { name: /: 1 agendamento/ })).toBeNull();
+    expect(within(visaoDoDia).getByRole('listitem', { name: '10:00: 1 agendamento(s)' })).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Mês anterior no minicalendário' }));
+    expect(tituloDoMini()).toBe(mesAberto);
   });
 });
