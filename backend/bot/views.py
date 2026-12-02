@@ -9,7 +9,7 @@ from usuarios.models import Usuario
 from vacinacao.models import Agenda, Vacina
 from vacinacao.serializers import AgendaSerializer, VacinaSerializer
 from vacinacao.services import cancelar_esquema, criar_agendas
-from vacinacao.views import get_agendas_queryset
+from vacinacao.views import get_agendas_queryset, get_vacinas_queryset
 
 from .authentication import BotAuthentication, ContaVinculada
 from .serializers import (
@@ -79,8 +79,11 @@ class ContaAPIView(BotAPIView):
 
 
 class VacinaListAPIView(BotAPIView, generics.ListAPIView):
-    queryset = Vacina.objects.all()
     serializer_class = VacinaSerializer
+
+    def get_queryset(self):
+        # Chama cancelar_agendas_sem_comparecimento antes de calcular o estoque exibido no bot (RN21).
+        return get_vacinas_queryset()
 
 
 class AgendaListCreateAPIView(BotAPIView, generics.ListAPIView):

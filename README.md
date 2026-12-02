@@ -85,11 +85,7 @@ sistema-vacinacao/
 
 A API implementa os itens 1 a 6. O estoque de vacinas está [especificado](docs/estoque-e-regras-agendamento.md) e implementado: controle por lotes e validade, reserva no agendamento e escolha automática do lote na aplicação, pela API e pelas telas. A proposta permanece candidata à funcionalidade adicional do Item 7, conforme decisão pendente D01.
 
-<<<<<<< HEAD
 **Escopo atual:** por decisão do responsável, o desenvolvimento se limita aos itens 1 a 6 e a essa proposta. Em 24/11/2026, o responsável incluiu no escopo as contas de acesso (perfis Paciente, Gestor e Administrador), o CPF do paciente e um chatbot do Telegram para consultar, agendar e cancelar agendamentos, na pasta `telegram-chatbot/`. Essa ampliação está [especificada](docs/contas-e-telegram.md) e não é a funcionalidade do Item 7. As contas, o CPF, os endpoints do bot e o próprio bot já foram implementados, inclusive no Docker Compose e no CI/CD. As demais funcionalidades do SIGV, listadas no [planejamento](docs/planejamento.md), ficam como referência e não serão iniciadas sem nova decisão. O frontend oferece as quatro telas essenciais, com cadastro e listagem na mesma tela, sem login ou edição. Por solicitação do responsável, também há menu lateral e uma página Início com resumo e calendário de prévia dos agendamentos.
-=======
-**Escopo atual (23/11/2026):** por decisão do responsável, os próximos passos são o estoque por lotes com validade e reservas e a integração com o Telegram para o próprio paciente agendar vacinação. Foram retiradas da proposta a regra adicional de reaplicação e a lista de espera. A geração automática de doses continua usando os campos existentes `doses`, `periodicidade` e `intervalo`. As demais funcionalidades do SIGV, listadas no [planejamento](docs/planejamento.md), ficam como referência e não serão iniciadas sem nova decisão. O frontend oferece as quatro telas essenciais, com a listagem na página e o cadastro e a consulta em telas próprias, sem edição, além de tela de login dos operadores, menu lateral e uma página Início com resumo e calendário, solicitados pelo responsável.
->>>>>>> 5b8d3813f29ae0f240d1b12b97d58f030259c652
 
 Os detalhes e as regras completas estão no [enunciado](docs/instrucoes-projeto.md).
 
@@ -110,11 +106,7 @@ O `createsuperuser` cria a conta de operador usada para entrar na plataforma; ba
 Para testar sem criar ou acessar bancos PostgreSQL:
 
 ```bash
-<<<<<<< HEAD
-python manage.py test usuarios vacinacao contas bot --settings=config.test_settings
-=======
-python manage.py test config usuarios vacinacao --settings=config.test_settings
->>>>>>> 5b8d3813f29ae0f240d1b12b97d58f030259c652
+python manage.py test config usuarios vacinacao contas bot --settings=config.test_settings
 ```
 
 Os testes usam SQLite em memória. O pipeline de CI executa os mesmos testes também em um PostgreSQL real.

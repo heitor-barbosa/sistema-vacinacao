@@ -10,10 +10,12 @@ from .serializers import GestorSerializer, LoginSerializer
 class EhAdministrador(permissions.BasePermission):
     def has_permission(self, request, view):
         conta = request.user
-        return conta is not None and conta.perfil == Conta.Perfil.ADMINISTRADOR
+        return getattr(conta, "is_authenticated", False) and conta.perfil == Conta.Perfil.ADMINISTRADOR
 
 
 class LoginAPIView(generics.GenericAPIView):
+    # O login é a porta de entrada do gestor e do administrador; não precisa de token.
+    permission_classes = [permissions.AllowAny]
     serializer_class = LoginSerializer
 
     def post(self, request, *args, **kwargs):

@@ -101,11 +101,7 @@ jobs:
 
       - name: Testes com SQLite em memória e cobertura
         working-directory: .
-<<<<<<< HEAD
-        run: python -m coverage run backend/manage.py test usuarios vacinacao contas bot --settings=config.test_settings
-=======
-        run: python -m coverage run backend/manage.py test config usuarios vacinacao --settings=config.test_settings
->>>>>>> 5b8d3813f29ae0f240d1b12b97d58f030259c652
+        run: python -m coverage run backend/manage.py test config usuarios vacinacao contas bot --settings=config.test_settings
 
       - name: Gerar relatório de cobertura do backend
         working-directory: .

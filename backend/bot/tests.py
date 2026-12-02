@@ -8,6 +8,7 @@ from rest_framework.test import APITestCase
 from contas.models import Conta
 from usuarios.models import Usuario
 from vacinacao.models import Agenda, Lote, Vacina
+from vacinacao.tests import ignorar_cancelamento_por_horario
 
 CHAVE = "chave-do-bot-nos-testes"
 CPF_MARIA = "52998224725"
@@ -27,6 +28,9 @@ def criar_paciente(nome, cpf):
 @override_settings(BOT_API_KEY=CHAVE)
 class BotAPITests(APITestCase):
     def setUp(self):
+        # Estes testes criam agendas em datas já passadas; o cancelamento automático por não
+        # comparecimento (RN21) é coberto pelos testes do backend em CancelamentoSemComparecimentoTests.
+        ignorar_cancelamento_por_horario(self)
         self.maria = criar_paciente("Maria", CPF_MARIA)
         self.joao = criar_paciente("João", CPF_JOAO)
         self.vacina = Vacina.objects.create(titulo="Tríplice", doses=3, periodicidade=3, intervalo=2)

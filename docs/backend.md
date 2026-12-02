@@ -94,22 +94,14 @@ A API estará disponível em `http://127.0.0.1:8000/api/`. Esse prefixo não pos
 Em `backend/`, execute:
 
 ```bash
-<<<<<<< HEAD
-python manage.py test usuarios vacinacao contas bot --settings=config.test_settings
-=======
-python manage.py test config usuarios vacinacao --settings=config.test_settings
->>>>>>> 5b8d3813f29ae0f240d1b12b97d58f030259c652
+python manage.py test config usuarios vacinacao contas bot --settings=config.test_settings
 python manage.py makemigrations --check --dry-run --settings=config.test_settings
 python -m pip check
 ```
 
 Os testes usam exclusivamente SQLite em memória. O Django aplica as migrations nesse banco temporário e o descarta ao terminar. Esses comandos não conectam ao PostgreSQL do `.env` nem criam bancos nele. Não use `config.test_settings` para executar a aplicação real.
 
-<<<<<<< HEAD
-A suíte cobre cadastros, CPF dos pacientes, contas de acesso (hash da senha, login por token e cadastro de gestores), endpoints do bot (chave, vínculo do chat, permissões por perfil, recusa de data e horário passados e cancelamento do esquema), alergias dos pacientes, geração das doses em todas as periodicidades, fins de mês, anos bissextos, rollback em falha, filtros, ordenação do dia, baixa e exclusões em cascata. Para os lotes, cobre cadastro, ordenação, filtro, restrições de quantidade e de número único, classificação da validade e a recusa de exclusão de lote utilizado. Para a reserva no agendamento, cobre a reserva de todas as doses sem alterar os lotes, a recusa sem agendas parciais, a validade na data da primeira dose, a liberação da reserva ao cancelar ou excluir e os campos de estoque das vacinas. Para o consumo na baixa, cobre a escolha do lote válido que vence primeiro, ignorando vencidos e zerados, a recusa sem lote válido, a baixa Cancelado sem alterar os lotes, a recusa de nova baixa sem novo desconto, a exclusão de agenda realizada sem devolver a dose e o lote nas consultas de agenda.
-=======
-A suíte cobre o login dos operadores (acesso recusado sem token, login, senha incorreta, verificação humana recusada e logout) e a conferência com a Cloudflare (aprovada, negada, sem resposta, sem token e sem chave), cadastros, alergias dos pacientes, geração das doses em todas as periodicidades, fins de mês, anos bissextos, rollback em falha, filtros, ordenação do dia, baixa e exclusões em cascata. Para os lotes, cobre cadastro, ordenação, filtro, restrições de quantidade e de número único, classificação da validade e a recusa de exclusão de lote utilizado. Para a reserva no agendamento, cobre a reserva de todas as doses sem alterar os lotes, a recusa sem agendas parciais, a validade na data da primeira dose, a liberação da reserva ao cancelar ou excluir e os campos de estoque das vacinas. Para o consumo na baixa, cobre a escolha do lote válido que vence primeiro, ignorando vencidos e zerados, a recusa sem lote válido, a baixa Cancelado sem alterar os lotes, a recusa de nova baixa sem novo desconto, a exclusão de agenda realizada sem devolver a dose e o lote nas consultas de agenda. Para o não comparecimento, cobre o cancelamento após 30 minutos e em dias anteriores, a manutenção dentro da tolerância, a liberação da reserva, a recusa da baixa posterior e a preservação das agendas realizadas.
->>>>>>> 5b8d3813f29ae0f240d1b12b97d58f030259c652
+A suíte cobre o login dos operadores (acesso recusado sem token, login, senha incorreta, verificação humana recusada e logout) e a conferência com a Cloudflare (aprovada, negada, sem resposta, sem token e sem chave), cadastros, CPF dos pacientes, contas de acesso (hash da senha, login por token e cadastro de gestores), endpoints do bot (chave, vínculo do chat, permissões por perfil, recusa de data e horário passados e cancelamento do esquema), alergias dos pacientes, geração das doses em todas as periodicidades, fins de mês, anos bissextos, rollback em falha, filtros, ordenação do dia, baixa e exclusões em cascata. Para os lotes, cobre cadastro, ordenação, filtro, restrições de quantidade e de número único, classificação da validade e a recusa de exclusão de lote utilizado. Para a reserva no agendamento, cobre a reserva de todas as doses sem alterar os lotes, a recusa sem agendas parciais, a validade na data da primeira dose, a liberação da reserva ao cancelar ou excluir e os campos de estoque das vacinas. Para o consumo na baixa, cobre a escolha do lote válido que vence primeiro, ignorando vencidos e zerados, a recusa sem lote válido, a baixa Cancelado sem alterar os lotes, a recusa de nova baixa sem novo desconto, a exclusão de agenda realizada sem devolver a dose e o lote nas consultas de agenda. Para o não comparecimento, cobre o cancelamento após 30 minutos e em dias anteriores, a manutenção dentro da tolerância, a liberação da reserva, a recusa da baixa posterior e a preservação das agendas realizadas.
 
 O pipeline de CI executa, além desses comandos, a mesma suíte em um PostgreSQL real (`python manage.py test config usuarios vacinacao`, sem `--settings`). O teste de agendamentos simultâneos só roda nessa execução, porque o SQLite não tem bloqueio de linhas; no SQLite ele aparece como ignorado (`skipped`). Em 17/11/2026, ela foi executada com sucesso em PostgreSQL 16 dentro do container da API.
 
@@ -398,7 +390,6 @@ Somente agendas com situação `Agendado` recebem baixa. Uma nova baixa em agend
 
 A agenda e os lotes ficam bloqueados (`select_for_update`) até o fim da transação, para que baixas simultâneas não descontem a mesma dose. A baixa `Cancelado` não altera os lotes e libera a reserva. Excluir uma agenda realizada não devolve a unidade ao lote, pois a vacina já foi aplicada (RN07).
 
-<<<<<<< HEAD
 ### Contas de acesso
 
 POST `/api/contas/login/`:
@@ -451,9 +442,7 @@ POST `/api/bot/agendas/` gera as doses como `POST /api/agendas/`, mas recusa dat
 GET `/api/bot/vacinas/` usa o mesmo serializer de `/api/vacinas/` e traz `estoque_lotes`, `doses_reservadas` e `estoque_disponivel`, calculados para a data atual. O bot usa `estoque_disponivel` para marcar como indisponíveis as vacinas sem estoque para todas as doses.
 
 POST `/api/bot/agendas/{id}/cancelar/`, sem corpo, exige uma agenda Agendado e cancela, com a data do dia, todas as agendas Agendado do mesmo paciente e da mesma vacina, liberando suas reservas (RN07). As doses Realizado e Cancelado não mudam. A resposta lista as agendas canceladas. O paciente que tentar cancelar a agenda de outro recebe 404.
-=======
 **Não comparecimento** ([especificação](estoque-e-regras-agendamento.md), RN21 e D25, decisão do responsável em 02/12/2026): uma agenda `Agendado` cujo horário passou há 30 minutos ou mais é marcada como `Cancelado`, com `data_situacao` igual à data do agendamento, e a reserva volta ao estoque disponível. A função `cancelar_agendas_sem_comparecimento`, em `vacinacao/services.py`, é chamada antes das consultas de agendas e vacinas, do agendamento e da baixa. Por isso, a baixa depois da tolerância retorna 400 com a mensagem acima. As demais doses do esquema não são alteradas.
->>>>>>> 5b8d3813f29ae0f240d1b12b97d58f030259c652
 
 ## Decisões sobre o modelo
 

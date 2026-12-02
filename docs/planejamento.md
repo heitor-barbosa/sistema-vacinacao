@@ -132,9 +132,6 @@ Vem primeiro porque foi sugerida pelo professor, é candidata ao Item 7 (D01) e 
 - [x] **A10** Criar a tela Estoque, com cadastro e listagem de lotes classificados por validade e resumo por vacina; mostrar a disponibilidade nas telas Vacinas e Novo agendamento; exibir a mensagem de indisponibilidade sem criar agenda; informar o lote escolhido na confirmação da aplicação e na consulta. Concluída na issue #14.
 - [ ] **A11** Escrever os testes previstos na especificação e atualizar [backend.md](backend.md), [frontend.md](frontend.md) e [modelo-dados.md](modelo-dados.md). Se D01 confirmar, redigir o PDF do Item 7 a partir da especificação.
 
-<<<<<<< HEAD
-As atividades A06 e A09 foram retiradas em 23/11/2026; a numeração das demais foi preservada.
-=======
 ### Fase T — Contas de acesso e chatbot do Telegram (decisão de 24/11/2026)
 
 Especificação, regras (RC01 a RC12) e decisões em aberto (T01 a T04): [contas-e-telegram.md](contas-e-telegram.md). Não depende da Fase 1; quando ela for implementada, o bot repassa as mesmas recusas da API.
@@ -147,7 +144,6 @@ Especificação, regras (RC01 a RC12) e decisões em aberto (T01 a T04): [contas
 - [ ] **A66** Escrever os testes e atualizar [backend.md](backend.md), [frontend.md](frontend.md), [modelo-dados.md](modelo-dados.md), [implantacao.md](implantacao.md) e o README, com o manual do bot.
 
 ### Fora do escopo atual — Fases 2 a 11
->>>>>>> 064ee4faeb4ef737597be087fd8056c2d6036cfb
 
 ### Referência futura — Fases 2 a 11, com recorte autorizado da Fase 9
 
@@ -236,11 +232,7 @@ Amplia o estoque criado na Fase 1 com as unidades da Fase 4. Vem antes do regist
 
 ### Fase 12 — Implantação e entrega (no escopo atual)
 
-<<<<<<< HEAD
-Com o escopo atual, o manual e os entregáveis cobrem os itens 1 a 6, o estoque da Fase 1 e o agendamento pelo próprio paciente no Telegram. A preparação da implantação (A58) já foi feita.
-=======
 Com o escopo atual, o manual e os entregáveis cobrem os itens 1 a 6, a Fase 1 e a Fase T (contas e bot do Telegram). A preparação da implantação (A58) não depende da Fase 1 e já foi feita, para que hospedar o sistema no fim seja apenas configuração.
->>>>>>> 064ee4faeb4ef737597be087fd8056c2d6036cfb
 
 - [ ] **A57** Revisar o manual de instalação, configuração e execução (backend, frontend e Docker).
 - [x] **A58** Preparar a implantação portátil e o CI/CD: imagens Docker do backend (Gunicorn) e do frontend (Nginx), `docker-compose.yml` com PostgreSQL e pipeline no GitHub Actions com testes (inclusive em PostgreSQL real), build, publicação das imagens no GHCR e job de deploy acionado por segredos. Documentado em [implantacao.md](implantacao.md).

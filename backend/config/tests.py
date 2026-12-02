@@ -2,24 +2,28 @@ import io
 import json
 from unittest.mock import patch
 
-from django.contrib.auth.models import User
 from django.test import SimpleTestCase, override_settings
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
+from contas.models import Conta
+
 from .views import captcha_valido
+
+CPF_OPERADOR = "52998224725"
 
 
 class LoginAPITests(APITestCase):
     def setUp(self):
-        User.objects.create_user("operador", password="senha-segura")
+        # O username do AUTH_USER_MODEL é o CPF; o perfil Gestor é o operador padrão.
+        Conta.objects.create_user(CPF_OPERADOR, "Operador", "senha-segura", Conta.Perfil.GESTOR)
         # A conferência com a Cloudflare é testada em CaptchaTests; aqui ela aprova ou recusa conforme o teste.
         verificacao = patch("config.views.captcha_valido", return_value=True)
         self.captcha_valido = verificacao.start()
         self.addCleanup(verificacao.stop)
 
     def entrar(self, senha="senha-segura"):
-        dados = {"username": "operador", "password": senha, "captcha": "token-do-widget"}
+        dados = {"username": CPF_OPERADOR, "password": senha, "captcha": "token-do-widget"}
         return self.client.post("/api/login/", dados, format="json")
 
     def test_api_recusa_acesso_sem_login(self):
@@ -30,7 +34,7 @@ class LoginAPITests(APITestCase):
     def test_login_devolve_token_que_libera_a_api(self):
         response = self.entrar()
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data["usuario"], "operador")
+        self.assertEqual(response.data["usuario"], CPF_OPERADOR)
         self.captcha_valido.assert_called_once_with("token-do-widget")
 
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {response.data['token']}")
