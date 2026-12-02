@@ -69,7 +69,13 @@ Depois:
 docker compose up -d --build
 ```
 
-Abra `http://localhost:8080`. A API também responde nesse endereço, em `http://localhost:8080/api/`.
+Na primeira vez, crie a conta de operador usada no login:
+
+```bash
+docker compose exec backend python manage.py createsuperuser
+```
+
+Abra `http://localhost:8080` e entre com essa conta. A API também responde nesse endereço, em `http://localhost:8080/api/`, e exige login.
 
 | Ação | Comando |
 | --- | --- |
@@ -91,6 +97,7 @@ Os dados do PostgreSQL ficam no volume `dados-postgres` e são preservados entre
 | `DJANGO_ALLOWED_HOSTS` | Domínios pelos quais a API é acessada, separados por vírgula. No docker-compose, `backend` é incluído automaticamente. |
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, `DB_PORT` | Conexão com o PostgreSQL. |
 | `PGSSLMODE` | Opcional. Use `require` se o PostgreSQL da hospedagem exigir SSL. É lida diretamente pelo driver do PostgreSQL. |
+| `TURNSTILE_SECRET_KEY` | Obrigatória. Secret Key do widget do Cloudflare Turnstile ("sou humano" no login). Sem ela, todo login é recusado. Nunca versionar. |
 | `CORS_ALLOWED_ORIGINS` | Necessária somente se o frontend acessar a API por outro domínio (ver [seção 5](#frontend-como-site-estático)). |
 | `PORT` | Porta do Gunicorn. Padrão `8000`. Muitas hospedagens a definem automaticamente. |
 | `GUNICORN_WORKERS` | Quantidade de processos. Padrão `2`. |
@@ -102,6 +109,7 @@ Os dados do PostgreSQL ficam no volume `dados-postgres` e são preservados entre
 | `API_UPSTREAM` | Endereço do backend, sem barra final. Padrão `http://backend:8000`; em uma hospedagem, por exemplo `https://api.exemplo.com`. |
 | `PORT` | Porta do Nginx. Padrão `80`. |
 | `VITE_API_URL` | Argumento de **build**, não de execução. Padrão `/api`, que usa o encaminhamento do Nginx. |
+| `VITE_TURNSTILE_SITE_KEY` | Argumento de **build**. Site Key (pública) do widget do Turnstile. Vazia, usa a chave de teste da Cloudflare, que sempre aprova. No docker-compose vem de `TURNSTILE_SITE_KEY`; no CI, da variável do repositório `TURNSTILE_SITE_KEY` (**Settings → Secrets and variables → Actions → Variables**). |
 
 ## 5. Deploy quando a hospedagem for escolhida
 
@@ -146,7 +154,9 @@ Pacotes publicados no GHCR começam **privados**. Para que a hospedagem baixe as
 - [ ] Tornar as imagens acessíveis à hospedagem.
 - [ ] Cadastrar `DEPLOY_HOOK_BACKEND` e `DEPLOY_HOOK_FRONTEND` no ambiente `producao`.
 - [ ] Fazer um merge na `main` e conferir o job **Deploy**.
-- [ ] Verificar no endereço público: a tela Início carrega e `/api/vacinas/` responde.
+- [ ] Criar o widget do Turnstile no painel da Cloudflare com o domínio do sistema; cadastrar a Site Key na variável `TURNSTILE_SITE_KEY` do repositório e a Secret Key em `TURNSTILE_SECRET_KEY` do container da API.
+- [ ] Criar as contas de operador com `python manage.py createsuperuser` no container da API.
+- [ ] Verificar no endereço público: a tela de login carrega, o login abre o Início e `/api/vacinas/` sem login retorna 401.
 - [ ] Registrar o endereço público no README e nos entregáveis.
 
 Ficam a cargo da hospedagem escolhida: certificado HTTPS, domínio, backup do banco e monitoramento.

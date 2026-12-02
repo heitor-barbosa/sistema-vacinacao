@@ -101,14 +101,14 @@ jobs:
 
       - name: Testes com SQLite em memória e cobertura
         working-directory: .
-        run: python -m coverage run backend/manage.py test usuarios vacinacao --settings=config.test_settings
+        run: python -m coverage run backend/manage.py test config usuarios vacinacao --settings=config.test_settings
 
       - name: Gerar relatório de cobertura do backend
         working-directory: .
         run: python -m coverage xml
 
       - name: Testes com PostgreSQL
-        run: python manage.py test usuarios vacinacao
+        run: python manage.py test config usuarios vacinacao
 
       - name: Disponibilizar cobertura do backend
         uses: actions/upload-artifact@v4
@@ -188,6 +188,9 @@ jobs:
         with:
           context: ./${{ matrix.servico }}
           push: ${{ env.PUBLICAR == 'true' }}
+          # Chave pública do Turnstile, da variável do repositório; vazia, o frontend usa a chave de teste.
+          build-args: |
+            VITE_TURNSTILE_SITE_KEY=${{ vars.TURNSTILE_SITE_KEY }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.servico }}

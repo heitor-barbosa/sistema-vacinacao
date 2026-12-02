@@ -44,3 +44,7 @@ O MER não possui onde registrar a quantidade disponível de cada vacina e a val
 - **Novo campo `agendas.lote_id`**, chave estrangeira opcional para `lotes`, preenchida pelo sistema na baixa Realizado (issue #13). Foi criada na mesma migration da tabela `lotes` para que a issue #13 não precise de outra migration. Registra de qual lote saiu a dose aplicada. Usa `RESTRICT`: impede excluir um lote já utilizado, mas permite a exclusão em cascata quando a vacina inteira é excluída. Agendas realizadas antes da funcionalidade ficam com o campo nulo.
 
 Os campos existentes `doses`, `periodicidade` e `intervalo` continuam definindo a geração das doses. Por decisão do responsável em 23/11/2026, não serão acrescentados campos de reaplicação nem uma tabela de lista de espera; a indisponibilidade apenas impede o agendamento.
+
+## Adequação para o login dos operadores
+
+Por decisão do responsável em 02/12/2026 (issue #39), a plataforma passou a exigir login. A tabela `usuarios` do MER continua representando os pacientes e não foi alterada. As contas de quem opera o sistema usam as tabelas padrão da autenticação do Django (`auth_user` e as auxiliares de permissões) e a tabela `authtoken_token` do DRF, que guarda o token de cada operador. Essas tabelas vêm das migrations das próprias bibliotecas; nenhuma migration do projeto foi criada ou alterada.
