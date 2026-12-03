@@ -1,6 +1,6 @@
 # Implantação e CI/CD
 
-O sistema será hospedado depois de pronto. A hospedagem ainda não foi escolhida (decisão D13 do [planejamento](planejamento.md#3-decisões-pendentes)), por isso a implantação foi preparada de forma **portátil**: o sistema roda em containers Docker, que funcionam em qualquer servidor ou plataforma que aceite Docker, e o pipeline do GitHub Actions já testa, gera e publica as imagens. Quando a hospedagem for escolhida, basta configurá-la e cadastrar os segredos indicados na [seção 5](#5-deploy-quando-a-hospedagem-for-escolhida).
+O sistema será hospedado depois de pronto. A hospedagem será na AWS (decisão D13 do [planejamento](planejamento.md#3-decisões-pendentes)) e ainda não foi configurada. A implantação foi preparada de forma **portátil**: o sistema roda em containers Docker, que funcionam em qualquer servidor ou plataforma que aceite Docker, e o pipeline do GitHub Actions já testa, gera e publica as imagens. Para concluir, falta configurar a hospedagem e cadastrar os segredos indicados na [seção 5](#5-deploy-quando-a-hospedagem-for-escolhida).
 
 ## 1. Arquitetura implantada
 
@@ -39,7 +39,7 @@ O pipeline fica em [.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.yml)
 | Evento | O que é executado |
 | --- | --- |
 | Pull request para `main` ou `develop` | Testes do backend, do frontend e do bot, build do frontend e construção das imagens Docker, sem publicá-las. |
-| Push na `develop` | O mesmo que no pull request. |
+| Push em qualquer branch, exceto a `main` | O mesmo que no pull request. |
 | Push na `main` (merge de PR) | Tudo o que é executado no pull request, mais a publicação das imagens no GitHub Container Registry (GHCR) e o job de deploy. |
 | Manual (aba Actions, **Run workflow**) | O mesmo que no evento correspondente à branch escolhida. |
 
