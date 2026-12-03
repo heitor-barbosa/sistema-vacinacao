@@ -1,0 +1,888 @@
+{
+  "total": 17,
+  "p": 1,
+  "ps": 100,
+  "paging": {
+    "pageIndex": 1,
+    "pageSize": 100,
+    "total": 17
+  },
+  "effortTotal": 207,
+  "debtTotal": 207,
+  "issues": [
+    {
+      "key": "AaI5uo3HekVhGuVbmH6C",
+      "rule": "jssecurity:S8475",
+      "severity": "MINOR",
+      "component": "heitor-barbosa_sistema-vacinacao:frontend/src/api.js",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 18,
+      "hash": "39de2ef4994a7bc9ee08a6f159fe29ef",
+      "textRange": {
+        "startLine": 18,
+        "endLine": 18,
+        "startOffset": 15,
+        "endOffset": 22
+      },
+      "flows": [
+        {
+          "locations": [
+            {
+              "component": "heitor-barbosa_sistema-vacinacao:frontend/src/api.js",
+              "textRange": {
+                "startLine": 18,
+                "endLine": 18,
+                "startOffset": 15,
+                "endOffset": 22
+              },
+              "msg": "Sink: this invocation is not safe; a malicious value can be used as argument"
+            },
+            {
+              "component": "heitor-barbosa_sistema-vacinacao:frontend/src/api.js",
+              "textRange": {
+                "startLine": 56,
+                "endLine": 56,
+                "startOffset": 34,
+                "endOffset": 38
+              },
+              "msg": "Source: when this remote server gets compromised, this response will contain malicious data"
+            }
+          ]
+        }
+      ],
+      "status": "OPEN",
+      "message": "Browser Storage Poisoning via unsanitized user input",
+      "effort": "20min",
+      "debt": "20min",
+      "tags": [
+        "cwe"
+      ],
+      "creationDate": "2026-12-02T15:50:54+0000",
+      "updateDate": "2026-12-02T22:26:55+0000",
+      "type": "VULNERABILITY",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "TRUSTWORTHY",
+      "cleanCodeAttributeCategory": "RESPONSIBLE",
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "4ce07c59-6433-4136-91b3-31d5d8707b42",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaI5uo2UekVhGuVbmH6A",
+      "rule": "javascript:S9379",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Login.jsx",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 35,
+      "hash": "925643dc54e5d2d4d3e89aa0dd22cd71",
+      "textRange": {
+        "startLine": 35,
+        "endLine": 35,
+        "startOffset": 77,
+        "endOffset": 86
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "effort": "5min",
+      "debt": "5min",
+      "tags": [
+        "accessibility",
+        "react"
+      ],
+      "creationDate": "2026-12-02T15:50:54+0000",
+      "updateDate": "2026-12-02T22:26:55+0000",
+      "type": "CODE_SMELL",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "CONVENTIONAL",
+      "cleanCodeAttributeCategory": "CONSISTENT",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        },
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "4ce07c59-6433-4136-91b3-31d5d8707b42",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaI5uo2UekVhGuVbmH6B",
+      "rule": "javascript:S9011",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Login.jsx",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 38,
+      "hash": "f8f7db7abae91f1ea2c803d7b8235342",
+      "textRange": {
+        "startLine": 38,
+        "endLine": 38,
+        "startOffset": 8,
+        "endOffset": 113
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min",
+      "debt": "2min",
+      "tags": [
+        "react",
+        "vue"
+      ],
+      "creationDate": "2026-12-02T15:50:54+0000",
+      "updateDate": "2026-12-02T22:26:55+0000",
+      "type": "BUG",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "LOGICAL",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "4ce07c59-6433-4136-91b3-31d5d8707b42",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9ZkWZT8KVcmpwc9",
+      "rule": "javascript:S9379",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Agendas.jsx",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 135,
+      "hash": "22a55179eda1d938c9a7ea659b730d97",
+      "textRange": {
+        "startLine": 135,
+        "endLine": 135,
+        "startOffset": 90,
+        "endOffset": 99
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "effort": "5min",
+      "debt": "5min",
+      "tags": [
+        "accessibility",
+        "react"
+      ],
+      "creationDate": "2026-11-27T19:07:44+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "CODE_SMELL",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "CONVENTIONAL",
+      "cleanCodeAttributeCategory": "CONSISTENT",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        },
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "1e3a5b92-440c-42ff-933e-1b4ce85907a6",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9ZkWZT8KVcmpwc-",
+      "rule": "javascript:S9011",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Agendas.jsx",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 155,
+      "hash": "0a3cb951980afa04af7b70164ef40ece",
+      "textRange": {
+        "startLine": 155,
+        "endLine": 155,
+        "startOffset": 14,
+        "endOffset": 119
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min",
+      "debt": "2min",
+      "tags": [
+        "react",
+        "vue"
+      ],
+      "creationDate": "2026-11-27T19:07:44+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "BUG",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "LOGICAL",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "1e3a5b92-440c-42ff-933e-1b4ce85907a6",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9ZmWZT8KVcmpwdB",
+      "rule": "javascript:S9379",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Alergias.jsx",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 80,
+      "hash": "cefe601c2fad5045faf32a0493127a43",
+      "textRange": {
+        "startLine": 80,
+        "endLine": 80,
+        "startOffset": 92,
+        "endOffset": 101
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "effort": "5min",
+      "debt": "5min",
+      "tags": [
+        "accessibility",
+        "react"
+      ],
+      "creationDate": "2026-11-27T19:07:44+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "CODE_SMELL",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "CONVENTIONAL",
+      "cleanCodeAttributeCategory": "CONSISTENT",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        },
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "6174a706-2041-4d50-afb3-a65ee699edf6",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9ZmWZT8KVcmpwdC",
+      "rule": "javascript:S9011",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Alergias.jsx",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 82,
+      "hash": "4512787406683e682945fbabc26bdedc",
+      "textRange": {
+        "startLine": 82,
+        "endLine": 82,
+        "startOffset": 14,
+        "endOffset": 115
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min",
+      "debt": "2min",
+      "tags": [
+        "react",
+        "vue"
+      ],
+      "creationDate": "2026-11-27T19:07:44+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "BUG",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "LOGICAL",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "6174a706-2041-4d50-afb3-a65ee699edf6",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9ZjWZT8KVcmpwc7",
+      "rule": "javascript:S9379",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Estoque.jsx",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 162,
+      "hash": "cd451f035f1842f220615e822af5c304",
+      "textRange": {
+        "startLine": 162,
+        "endLine": 162,
+        "startOffset": 112,
+        "endOffset": 121
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "effort": "5min",
+      "debt": "5min",
+      "tags": [
+        "accessibility",
+        "react"
+      ],
+      "creationDate": "2026-11-27T19:07:44+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "CODE_SMELL",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "CONVENTIONAL",
+      "cleanCodeAttributeCategory": "CONSISTENT",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        },
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "1e3a5b92-440c-42ff-933e-1b4ce85907a6",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9ZjWZT8KVcmpwc8",
+      "rule": "javascript:S9011",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Estoque.jsx",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 171,
+      "hash": "8cb1b53171ed8eec4b448e6c59d37838",
+      "textRange": {
+        "startLine": 171,
+        "endLine": 171,
+        "startOffset": 14,
+        "endOffset": 112
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min",
+      "debt": "2min",
+      "tags": [
+        "react",
+        "vue"
+      ],
+      "creationDate": "2026-11-27T19:07:44+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "BUG",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "LOGICAL",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "1e3a5b92-440c-42ff-933e-1b4ce85907a6",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9ZCWZT8KVcmpwc3",
+      "rule": "docker:S8541",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:backend/Dockerfile",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 11,
+      "hash": "7fd175f28cd87e63698a53509a0ee97b",
+      "textRange": {
+        "startLine": 11,
+        "endLine": 11,
+        "startOffset": 4,
+        "endOffset": 15
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Omitting \"--only-binary :all:\" can lead to the execution of setup scripts. Make sure it is safe here.",
+      "effort": "1h",
+      "debt": "1h",
+      "tags": [
+        "cwe"
+      ],
+      "creationDate": "2026-11-17T23:51:00+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "VULNERABILITY",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "TRUSTWORTHY",
+      "cleanCodeAttributeCategory": "RESPONSIBLE",
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "6174a706-2041-4d50-afb3-a65ee699edf6",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9ZCWZT8KVcmpwc4",
+      "rule": "docker:S8544",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:backend/Dockerfile",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 11,
+      "hash": "7fd175f28cd87e63698a53509a0ee97b",
+      "textRange": {
+        "startLine": 11,
+        "endLine": 11,
+        "startOffset": 4,
+        "endOffset": 35
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Using dependencies without locking resolved versions is security-sensitive.",
+      "effort": "1h",
+      "debt": "1h",
+      "tags": [],
+      "creationDate": "2026-11-17T23:51:00+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "VULNERABILITY",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "COMPLETE",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "6174a706-2041-4d50-afb3-a65ee699edf6",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9ZCWZT8KVcmpwc2",
+      "rule": "docker:S6470",
+      "severity": "CRITICAL",
+      "component": "heitor-barbosa_sistema-vacinacao:backend/Dockerfile",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 13,
+      "hash": "122cc0726218d54a3abd9f5829b89784",
+      "textRange": {
+        "startLine": 13,
+        "endLine": 13,
+        "startOffset": 5,
+        "endOffset": 6
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Copying recursively might inadvertently add sensitive data to the container. Make sure it is safe here.",
+      "effort": "20min",
+      "debt": "20min",
+      "tags": [
+        "cwe",
+        "dockerfile",
+        "former-hotspot"
+      ],
+      "creationDate": "2026-11-17T23:51:00+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "VULNERABILITY",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "COMPLETE",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "6174a706-2041-4d50-afb3-a65ee699edf6",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9ZhWZT8KVcmpwc5",
+      "rule": "javascript:S9379",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Pacientes.jsx",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 103,
+      "hash": "3e788b8265bdb509f4122178d581f2a2",
+      "textRange": {
+        "startLine": 103,
+        "endLine": 103,
+        "startOffset": 92,
+        "endOffset": 101
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "effort": "5min",
+      "debt": "5min",
+      "assignee": "heitor-barbosa-wRjsV@github",
+      "tags": [
+        "accessibility",
+        "react"
+      ],
+      "creationDate": "2026-11-02T22:57:31+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "CODE_SMELL",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "CONVENTIONAL",
+      "cleanCodeAttributeCategory": "CONSISTENT",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        },
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "4ce07c59-6433-4136-91b3-31d5d8707b42",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9ZhWZT8KVcmpwc6",
+      "rule": "javascript:S9011",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Pacientes.jsx",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 126,
+      "hash": "081622e53d3cb32d7a5aeaf74dc2fb1d",
+      "textRange": {
+        "startLine": 126,
+        "endLine": 126,
+        "startOffset": 14,
+        "endOffset": 116
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min",
+      "debt": "2min",
+      "assignee": "heitor-barbosa-wRjsV@github",
+      "tags": [
+        "react",
+        "vue"
+      ],
+      "creationDate": "2026-11-02T22:57:31+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "BUG",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "LOGICAL",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "4ce07c59-6433-4136-91b3-31d5d8707b42",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9ZlWZT8KVcmpwc_",
+      "rule": "javascript:S9379",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Vacinas.jsx",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 94,
+      "hash": "a090ffd1282082812e29c0fd48aebf65",
+      "textRange": {
+        "startLine": 94,
+        "endLine": 94,
+        "startOffset": 96,
+        "endOffset": 105
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Remove this \"autoFocus\" attribute, as it can reduce usability and accessibility for users.",
+      "effort": "5min",
+      "debt": "5min",
+      "assignee": "heitor-barbosa-wRjsV@github",
+      "tags": [
+        "accessibility",
+        "react"
+      ],
+      "creationDate": "2026-11-02T22:57:31+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "CODE_SMELL",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "CONVENTIONAL",
+      "cleanCodeAttributeCategory": "CONSISTENT",
+      "impacts": [
+        {
+          "softwareQuality": "MAINTAINABILITY",
+          "severity": "LOW"
+        },
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "6174a706-2041-4d50-afb3-a65ee699edf6",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9ZlWZT8KVcmpwdA",
+      "rule": "javascript:S9011",
+      "severity": "MAJOR",
+      "component": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Vacinas.jsx",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 105,
+      "hash": "b81973b2223df249cf84043f6b61f4a3",
+      "textRange": {
+        "startLine": 105,
+        "endLine": 105,
+        "startOffset": 14,
+        "endOffset": 114
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Add an explicit \"type\" attribute to this button.",
+      "effort": "2min",
+      "debt": "2min",
+      "assignee": "heitor-barbosa-wRjsV@github",
+      "tags": [
+        "react",
+        "vue"
+      ],
+      "creationDate": "2026-11-02T22:57:31+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "BUG",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "LOGICAL",
+      "cleanCodeAttributeCategory": "INTENTIONAL",
+      "impacts": [
+        {
+          "softwareQuality": "RELIABILITY",
+          "severity": "MEDIUM"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "6174a706-2041-4d50-afb3-a65ee699edf6",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    },
+    {
+      "key": "AaIun9XqWZT8KVcmpwc1",
+      "rule": "python:S4502",
+      "severity": "CRITICAL",
+      "component": "heitor-barbosa_sistema-vacinacao:backend/config/settings.py",
+      "project": "heitor-barbosa_sistema-vacinacao",
+      "line": 29,
+      "hash": "0fbd1776e1ad22c59a7080d35c7fd4db",
+      "textRange": {
+        "startLine": 29,
+        "endLine": 29,
+        "startOffset": 0,
+        "endOffset": 1
+      },
+      "flows": [],
+      "status": "OPEN",
+      "message": "Make sure disabling CSRF protection is safe here.",
+      "effort": "5min",
+      "debt": "5min",
+      "assignee": "heitor-barbosa-wRjsV@github",
+      "tags": [
+        "cwe",
+        "django",
+        "flask",
+        "former-hotspot"
+      ],
+      "creationDate": "2026-11-02T21:30:58+0000",
+      "updateDate": "2026-11-30T22:41:37+0000",
+      "type": "VULNERABILITY",
+      "organization": "heitor-barbosa",
+      "cleanCodeAttribute": "CONVENTIONAL",
+      "cleanCodeAttributeCategory": "CONSISTENT",
+      "impacts": [
+        {
+          "softwareQuality": "SECURITY",
+          "severity": "HIGH"
+        }
+      ],
+      "issueStatus": "OPEN",
+      "projectName": "sistema-vacinacao",
+      "internalTags": [],
+      "lastChangeAnalysisUuid": "4ce07c59-6433-4136-91b3-31d5d8707b42",
+      "lastChangeSource": "ANALYSIS",
+      "producer": "SCANNER"
+    }
+  ],
+  "components": [
+    {
+      "organization": "heitor-barbosa",
+      "key": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Alergias.jsx",
+      "uuid": "AaIun9OkWZT8KVcmpwcg",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "Alergias.jsx",
+      "longName": "frontend/src/pages/Alergias.jsx",
+      "path": "frontend/src/pages/Alergias.jsx"
+    },
+    {
+      "organization": "heitor-barbosa",
+      "key": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Vacinas.jsx",
+      "uuid": "AaIun9OkWZT8KVcmpwcf",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "Vacinas.jsx",
+      "longName": "frontend/src/pages/Vacinas.jsx",
+      "path": "frontend/src/pages/Vacinas.jsx"
+    },
+    {
+      "organization": "heitor-barbosa",
+      "key": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Agendas.jsx",
+      "uuid": "AaIun9OkWZT8KVcmpwce",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "Agendas.jsx",
+      "longName": "frontend/src/pages/Agendas.jsx",
+      "path": "frontend/src/pages/Agendas.jsx"
+    },
+    {
+      "organization": "heitor-barbosa",
+      "key": "heitor-barbosa_sistema-vacinacao",
+      "uuid": "AaIuntHKU7Ey7OPRHYb7",
+      "enabled": true,
+      "qualifier": "TRK",
+      "name": "sistema-vacinacao",
+      "longName": "sistema-vacinacao"
+    },
+    {
+      "organization": "heitor-barbosa",
+      "key": "heitor-barbosa_sistema-vacinacao:backend/Dockerfile",
+      "uuid": "AaIun9OkWZT8KVcmpwcY",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "Dockerfile",
+      "longName": "backend/Dockerfile",
+      "path": "backend/Dockerfile"
+    },
+    {
+      "organization": "heitor-barbosa",
+      "key": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Login.jsx",
+      "uuid": "AaI5uopQekVhGuVbmH59",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "Login.jsx",
+      "longName": "frontend/src/pages/Login.jsx",
+      "path": "frontend/src/pages/Login.jsx"
+    },
+    {
+      "organization": "heitor-barbosa",
+      "key": "heitor-barbosa_sistema-vacinacao:frontend/src/api.js",
+      "uuid": "AaIun9OkWZT8KVcmpwcn",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "api.js",
+      "longName": "frontend/src/api.js",
+      "path": "frontend/src/api.js"
+    },
+    {
+      "organization": "heitor-barbosa",
+      "key": "heitor-barbosa_sistema-vacinacao:backend/config/settings.py",
+      "uuid": "AaIun9OkWZT8KVcmpwcT",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "settings.py",
+      "longName": "backend/config/settings.py",
+      "path": "backend/config/settings.py"
+    },
+    {
+      "organization": "heitor-barbosa",
+      "key": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Estoque.jsx",
+      "uuid": "AaIun9OkWZT8KVcmpwcc",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "Estoque.jsx",
+      "longName": "frontend/src/pages/Estoque.jsx",
+      "path": "frontend/src/pages/Estoque.jsx"
+    },
+    {
+      "organization": "heitor-barbosa",
+      "key": "heitor-barbosa_sistema-vacinacao:frontend/src/pages/Pacientes.jsx",
+      "uuid": "AaIun9OkWZT8KVcmpwcb",
+      "enabled": true,
+      "qualifier": "FIL",
+      "name": "Pacientes.jsx",
+      "longName": "frontend/src/pages/Pacientes.jsx",
+      "path": "frontend/src/pages/Pacientes.jsx"
+    }
+  ],
+  "organizations": [
+    {
+      "key": "heitor-barbosa",
+      "name": "Heitor Barbosa Souza"
+    }
+  ],
+  "facets": []
+}
