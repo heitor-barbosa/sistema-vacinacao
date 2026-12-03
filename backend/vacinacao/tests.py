@@ -626,6 +626,56 @@ class BaixaEstoqueTests(APITestCase):
         self.assertIsNone(response.data[0]["lote"])
 
 
+class AcessoDoPacienteTests(APITestCase):
+    def setUp(self):
+        ignorar_cancelamento_por_horario(self)
+        self.maria = criar_usuario()
+        self.joao = criar_usuario("João")
+        vacina = Vacina.objects.create(titulo="Vacina de teste", doses=1)
+        hoje = timezone.localdate()
+        self.agendada = Agenda.objects.create(usuario=self.maria, vacina=vacina, data=hoje, hora=time(9), dose=1)
+        self.tomada = Agenda.objects.create(
+            usuario=self.maria, vacina=vacina, data=hoje, hora=time(9), dose=1,
+            situacao=Agenda.Situacao.REALIZADO, data_situacao=hoje,
+        )
+        self.agenda_do_joao = Agenda.objects.create(
+            usuario=self.joao, vacina=vacina, data=hoje, hora=time(9), dose=1,
+        )
+        conta = Conta.objects.create_user(
+            "52998224725", "Maria", "senha-paciente-123", Conta.Perfil.PACIENTE, usuario=self.maria,
+        )
+        self.client.force_authenticate(conta)
+
+    def test_paciente_ve_somente_as_proprias_agendas(self):
+        # O filtro por outro paciente é ignorado.
+        for url in ["/api/agendas/minhas/", f"/api/agendas/minhas/?usuario={self.joao.pk}"]:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual([agenda["id"] for agenda in response.data], [self.agendada.pk, self.tomada.pk])
+                self.assertNotIn("observacoes", response.data[0])
+
+    def test_paciente_nao_acessa_o_restante_da_api(self):
+        agenda = f"/api/agendas/{self.agendada.pk}/"
+        listas = ["usuarios", "alergias", "vacinas", "lotes", "agendas"]
+        requisicoes = [("get", f"/api/{lista}/") for lista in listas]
+        requisicoes += [("post", f"/api/{lista}/") for lista in listas]
+        requisicoes += [
+            ("get", "/api/agendas/hoje/"), ("get", agenda), ("delete", agenda), ("post", f"{agenda}baixa/"),
+            ("get", f"/api/usuarios/{self.maria.pk}/"), ("post", "/api/contas/gestores/"),
+            ("post", "/api/agendas/minhas/"),
+        ]
+        for metodo, url in requisicoes:
+            with self.subTest(metodo=metodo, url=url):
+                esperado = 405 if url == "/api/agendas/minhas/" else 403
+                self.assertEqual(getattr(self.client, metodo)(url).status_code, esperado)
+
+    def test_minhas_agendas_e_exclusiva_do_paciente(self):
+        operador = Conta.objects.create_user("11144477735", "Operador", "senha-operador-123", Conta.Perfil.GESTOR)
+        self.client.force_authenticate(operador)
+        self.assertEqual(self.client.get("/api/agendas/minhas/").status_code, 403)
+
+
 class CancelamentoSemComparecimentoTests(APITestCase):
     def setUp(self):
         # A API exige login do operador; estes testes tratam das regras de cada recurso.

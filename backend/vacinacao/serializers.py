@@ -94,6 +94,16 @@ class AgendaSerializer(serializers.ModelSerializer):
         read_only_fields = ["dose", "situacao", "data_situacao", "lote"]
 
 
+class MinhaAgendaSerializer(serializers.ModelSerializer):
+    """Somente os dados que o paciente pode ver das próprias agendas."""
+
+    vacina_titulo = serializers.CharField(source="vacina.titulo", read_only=True)
+
+    class Meta:
+        model = Agenda
+        fields = ["id", "vacina_titulo", "data", "hora", "dose", "situacao", "data_situacao"]
+
+
 class BaixaSerializer(serializers.Serializer):
     situacao = serializers.ChoiceField(choices=[Agenda.Situacao.REALIZADO, Agenda.Situacao.CANCELADO])
 

@@ -5,6 +5,8 @@ from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 
+from contas.permissions import EhPaciente
+
 from .models import Agenda, Lote, Vacina
 from .serializers import (
     AgendaFiltroSerializer,
@@ -12,6 +14,7 @@ from .serializers import (
     BaixaSerializer,
     LoteFiltroSerializer,
     LoteSerializer,
+    MinhaAgendaSerializer,
     VacinaSerializer,
 )
 from .services import cancelar_agendas_sem_comparecimento, criar_agendas, dar_baixa
@@ -136,6 +139,15 @@ class AgendaHojeAPIView(generics.ListAPIView):
         agendas = agendas.filter(data=hoje)
 
         return agendas
+
+
+class MinhasAgendasAPIView(generics.ListAPIView):
+    permission_classes = [EhPaciente]
+    serializer_class = MinhaAgendaSerializer
+
+    def get_queryset(self):
+        # O paciente vem da conta logada; nenhum parâmetro da requisição é usado.
+        return get_agendas_queryset({"usuario": self.request.user.usuario_id})
 
 
 class AgendaBaixaAPIView(generics.GenericAPIView):

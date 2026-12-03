@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { entrar, lerSessao, requisicao, sair } from './api.js';
 
-const sessaoValida = { token: 'ab'.repeat(20), usuario: '52998224725' };
+const sessaoValida = { token: 'ab'.repeat(20), usuario: '52998224725', perfil: 'Gestor' };
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -81,7 +81,7 @@ it('sair apaga o token no servidor e no navegador', async () => {
 });
 
 it('recusa campos inválidos antes de gravar uma sessão', async () => {
-  for (const dados of [{ ...sessaoValida, token: 'inválido' }, { ...sessaoValida, usuario: {} }]) {
+  for (const dados of [{ ...sessaoValida, token: 'inválido' }, { ...sessaoValida, usuario: {} }, { ...sessaoValida, perfil: undefined }]) {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(dados))));
     await expect(entrar('operador', 'senha', 'captcha')).rejects.toThrow('sessão inválida');
     expect(localStorage.getItem('sigv-sessao')).toBeNull();

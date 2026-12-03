@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { lerSessao, sair } from './api.js';
 import Agendas from './pages/Agendas.jsx';
 import Alergias from './pages/Alergias.jsx';
+import AreaPaciente from './pages/AreaPaciente.jsx';
 import Estoque from './pages/Estoque.jsx';
 import Inicio from './pages/Inicio.jsx';
 import Login from './pages/Login.jsx';
@@ -37,6 +38,8 @@ export default function App() {
   }, []);
 
   if (!sessao) return <Login aoEntrar={setSessao} />;
+  // A API também recusa ao paciente os dados da plataforma.
+  if (sessao.perfil === 'Paciente') return <AreaPaciente cpf={sessao.usuario} />;
   return <Plataforma operador={sessao.usuario} />;
 }
 

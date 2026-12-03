@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { entrar } from '../api.js';
 import VerificacaoHumana from '../components/VerificacaoHumana.jsx';
 
-// Acesso restrito aos operadores (quem aplica as vacinas); os pacientes não entram na plataforma.
+// Os operadores entram na plataforma; os pacientes veem somente as próprias vacinas.
 export default function Login({ aoEntrar }) {
   const [erro, setErro] = useState('');
   const [ocupado, setOcupado] = useState(false);
@@ -30,7 +30,7 @@ export default function Login({ aoEntrar }) {
       <form className="login-cartao" onSubmit={enviar}>
         <img className="login-logo" src="/logo.svg" alt="" />
         <h1>SIGV</h1>
-        <p className="subtitulo">Sistema Inteligente de Gestão da Vacinação. Entre com sua conta de operador.</p>
+        <p className="subtitulo">Sistema Inteligente de Gestão da Vacinação. Entre com seu CPF e sua senha.</p>
         {erro && <p className="mensagem erro" role="alert">{erro}</p>}
         <label>Usuário<input name="usuario" autoComplete="username" required /></label>
         <label>Senha<input type="password" name="senha" autoComplete="current-password" required /></label>

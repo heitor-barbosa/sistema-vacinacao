@@ -15,7 +15,7 @@ Este relatório mostra o que o grupo fez para que o sistema seja fácil de enten
 | ------------------------------ | ------------------------------ |
 | Dívidas técnicas encontradas na leitura do código | 7, todas resolvidas |
 | Achados da análise estática | De 17 para 2 |
-| Testes automáticos | 149 |
+| Testes automáticos | 154 |
 | Cobertura de testes | 91,4% |
 | Código duplicado | 1,1% |
 | Nota de manutenibilidade no SonarQube | A, a melhor possível |
@@ -84,10 +84,10 @@ Os testes permitem alterar o código e descobrir rapidamente se algo quebrou.
 
 | Parte do sistema | Testes |
 | --- | ---: |
-| Backend | 101 |
-| Frontend | 37 |
+| Backend | 105 |
+| Frontend | 38 |
 | Bot do Telegram | 11 |
-| **Total** | **149** |
+| **Total** | **154** |
 
 Eles cobrem até duas pessoas agendando a última dose ao mesmo tempo.
 
