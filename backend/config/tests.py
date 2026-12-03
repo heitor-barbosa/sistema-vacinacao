@@ -64,6 +64,18 @@ class LoginAPITests(APITestCase):
         self.assertEqual(self.client.post("/api/logout/").status_code, 401)
 
 
+class MetricasTests(APITestCase):
+    def test_registra_a_latencia_por_rota_e_status(self):
+        self.client.get("/api/vacinas/1/")
+        self.client.get("/api/rota-que-nao-existe/")
+
+        response = self.client.get("/metrics")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'api_latencia_segundos_count{rota="api/vacinas/<int:pk>/",status="401"}')
+        self.assertContains(response, 'api_latencia_segundos_count{rota="inexistente",status="404"}')
+        self.assertNotContains(response, 'rota="metrics"')
+
+
 @override_settings(TURNSTILE_SECRET_KEY="chave-secreta")
 class CaptchaTests(SimpleTestCase):
     def resposta_cloudflare(self, conteudo):

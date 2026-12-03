@@ -25,6 +25,7 @@ Projeto acadêmico desenvolvido para as disciplinas de Software para Persistênc
 - [Execução da CI/CD nas pull requests](docs/evidencias/6/execucao-ci-cd-nas-prs.md)
 - [Comparação da análise estática após as refatorações](docs/evidencias/7/comparacao-analise-estatica.md)
 - [Tag da versão final](docs/evidencias/8/tag-versao-final.md)
+- [Observabilidade com Prometheus e Grafana](docs/evidencias/9/observabilidade.md)
 - [Orientações para agentes](AGENTS.md)
 
 ## Tecnologias escolhidas
@@ -42,6 +43,7 @@ Projeto acadêmico desenvolvido para as disciplinas de Software para Persistênc
 | Gunicorn | Servidor da API Django na implantação. |
 | Nginx | Publicação do frontend e encaminhamento de `/api` ao backend na implantação. |
 | GitHub Actions | CI/CD: testes, build, publicação das imagens no GitHub Container Registry e deploy. |
+| Prometheus + Grafana | Coleta e visualização da latência da API. |
 | python-telegram-bot | Chatbot do Telegram, em `telegram-chatbot/`, que usa a API do backend. |
 
 As versões exatas das dependências do backend estão em `backend/requirements.txt`. A conexão PostgreSQL é configurada em `backend/.env`, a partir de `.env.example`. As dependências do frontend são registradas em `frontend/package.json` e fixadas no `package-lock.json`. O sistema será hospedado depois de pronto; a implantação e o CI/CD já estão preparados para qualquer hospedagem com Docker, conforme o [guia de implantação](docs/implantacao.md).
@@ -72,6 +74,7 @@ sistema-vacinacao/
 ├── docs/
 ├── backend/     # Django + DRF: apps usuarios e vacinacao; Dockerfile da API
 ├── frontend/    # React + Vite: Início, Agendas, Pacientes, Vacinas, Estoque e Alergias; Dockerfile com Nginx
+├── monitoramento/  # configuração do Prometheus e dashboard do Grafana
 └── telegram-chatbot/  # Bot do Telegram (python-telegram-bot), que usa a API do backend
 ```
 
