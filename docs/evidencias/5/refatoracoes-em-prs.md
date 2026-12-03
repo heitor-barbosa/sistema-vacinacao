@@ -1,0 +1,6 @@
+# Etapa 5 — Refatorações em pull requests
+
+- **Estoque e agendamento.** A agregação no banco reduziu a listagem a duas consultas SQL (DT-01). A PR separou os erros de domínio das respostas HTTP e preservou a causa dos erros de data (DT-02 e DT-06), centralizou os estados de validade em constantes simbólicas (DT-04), extraiu a função de bloqueio dos lotes (DT-05) e passou a inserir as doses em lote (DT-07). A RN21 já havia resolvido a DT-03 ao liberar as reservas por não comparecimento. [PR #43](https://github.com/heitor-barbosa/sistema-vacinacao/pull/43) · [Print da PR #43](pr-43.png)
+- **Achados do Sonar.** A PR removeu o foco automático (SM01–SM06) e explicitou o tipo dos botões de envio (B01–B06). Também restringiu a instalação a pacotes binários com versões fixas (V01–V02) e a cópia aos arquivos necessários à imagem (V03), habilitou o middleware CSRF (V04) e validou os dados da sessão na leitura e na gravação (V05). [PR #44](https://github.com/heitor-barbosa/sistema-vacinacao/pull/44) · [Print da PR #44](pr-44.png)
+
+As duas PRs passaram na pipeline do GitHub Actions. [CI da PR #43](https://github.com/heitor-barbosa/sistema-vacinacao/actions/runs/47029802984) · [CI da PR #44](https://github.com/heitor-barbosa/sistema-vacinacao/actions/runs/47030050591)

@@ -20,6 +20,7 @@ Projeto acadêmico desenvolvido para as disciplinas de Software para Persistênc
 - [Leitura de código e dívida técnica](docs/evidencias/2/leitura-codigo-divida-tecnica.md)
 - [Análise estática com SonarQube Cloud](docs/evidencias/3/analise-estatica.md)
 - [Pipeline de CI/CD: evidências e justificativa](docs/evidencias/4/pipeline-ci-cd.md)
+- [Refatorações em pull requests](docs/evidencias/5/refatoracoes-em-prs.md)
 - [Orientações para agentes](AGENTS.md)
 
 ## Tecnologias escolhidas
