@@ -1,4 +1,5 @@
-from django.db.models import Case, IntegerField, RestrictedError, When
+from django.db.models import Case, Count, IntegerField, OuterRef, Q, RestrictedError, Subquery, Sum, When
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
@@ -48,7 +49,13 @@ def get_agendas_queryset(parametros):
 def get_vacinas_queryset():
     # O estoque exibido com a vacina já desconsidera as reservas de quem não compareceu (RN21).
     cancelar_agendas_sem_comparecimento()
-    return Vacina.objects.all()
+    # Somar lotes separadamente evita multiplicar suas quantidades pelo número de agendas.
+    lotes = Lote.objects.filter(vacina=OuterRef("pk"), validade__gte=timezone.localdate())
+    totais = lotes.order_by().values("vacina").annotate(total=Sum("quantidade"))
+    return Vacina.objects.annotate(
+        estoque_lotes=Coalesce(Subquery(totais.values("total")), 0),
+        doses_reservadas=Count("agendas", filter=Q(agendas__situacao=Agenda.Situacao.AGENDADO)),
+    ).order_by("titulo", "id")
 
 
 class VacinaListCreateAPIView(generics.ListCreateAPIView):
