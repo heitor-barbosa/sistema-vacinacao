@@ -36,29 +36,25 @@ Para os itens 1 a 6, não foi acrescentado um modelo de esquema vacinal, histór
 
 ## Adequações para o estoque
 
-> **Situação:** a tabela `lotes` e o campo `agendas.lote_id` foram criados na migration `vacinacao/0002_lotes` (issue #11), com cadastro, consulta, listagem e exclusão de lotes pela API. A reserva no agendamento (issue #12) e o consumo na baixa Realizado (issue #13) também estão implementados. As estruturas correspondem à proposta de estoque por lotes confirmada pelo responsável em 23/11/2026, candidata ao Item 7, especificada em [estoque-e-regras-agendamento.md](estoque-e-regras-agendamento.md).
+> **Situação:** implementadas. Correspondem ao controle de estoque por lotes confirmado pelo responsável em 23/11/2026, proposto para o Item 7 e especificado em [estoque-e-regras-agendamento.md](estoque-e-regras-agendamento.md).
 
 O MER não possui onde registrar a quantidade disponível de cada vacina e a validade dos lotes. As adequações abaixo apenas acrescentam estruturas; nenhuma tabela ou campo do MER é removido ou alterado.
 
 - **Nova tabela `lotes`** (modelo `Lote`, app `vacinacao`): `vacina_id`, `numero`, `fabricante`, `validade` e `quantidade`. É necessária porque a disponibilidade de uma vacina depende da quantidade e da validade de cada lote recebido; um único campo de quantidade na vacina não permitiria descartar as unidades vencidas. Restrições no banco: quantidade maior ou igual a zero, criada pelo `PositiveIntegerField`, e número do lote único por vacina (`lote_numero_unico_por_vacina`). Excluir uma vacina exclui seus lotes em cascata, mantendo o comportamento já adotado para as agendas. O agendamento não altera a quantidade: cada agenda Agendado apenas reserva uma dose, e as reservas são calculadas pela contagem dessas agendas, sem tabela própria. A quantidade só diminui na baixa Realizado, quando o sistema escolhe o lote válido que vence primeiro.
 - **Novo campo `agendas.lote_id`**, chave estrangeira opcional para `lotes`, preenchida pelo sistema na baixa Realizado (issue #13). Foi criada na mesma migration da tabela `lotes` para que a issue #13 não precise de outra migration. Registra de qual lote saiu a dose aplicada. Usa `RESTRICT`: impede excluir um lote já utilizado, mas permite a exclusão em cascata quando a vacina inteira é excluída. Agendas realizadas antes da funcionalidade ficam com o campo nulo.
 
-  Uma restrição no banco garante a coerência entre os três campos. Não foi possível reaproveitar `periodicidade` e `intervalo`, pois eles descrevem o espaço entre as doses de um mesmo esquema e são nulos em vacinas de dose única. As vacinas já cadastradas são dados fictícios, usados apenas para povoar a aplicação. Por isso, a migration atribui a elas o valor provisório `Unica`, que não exige prazo, e elas podem ser excluídas ou recadastradas (decisão D21 do [planejamento](planejamento.md#3-decisões-pendentes)).
-- **Novo campo `agendas.lote_id`**, chave estrangeira opcional para `lotes`, preenchida na baixa Realizado. Registra de qual lote saiu a dose aplicada. Usa `RESTRICT`: impede excluir um lote já utilizado, mas permite a exclusão em cascata quando a vacina inteira é excluída. Agendas realizadas antes da funcionalidade ficam com o campo nulo.
+## Adequações para as contas de acesso e o CPF
 
-A última aplicação de uma vacina, usada na regra de intervalo, é obtida das agendas Realizado e de sua `data_situacao`, sem necessidade de nova tabela de histórico.
-
-## Adequações previstas: contas de acesso e CPF
-
-> **Situação:** implementadas no backend em 24/11/2026; o uso de `telegram_chat_id` pelo bot ainda não foi implementado. Correspondem à ampliação de escopo decidida pelo responsável em 24/11/2026, especificada em [contas-e-telegram.md](contas-e-telegram.md). Não fazem parte do Item 7.
+> **Situação:** implementadas. Correspondem à ampliação de escopo decidida pelo responsável em 24/11/2026, especificada em [contas-e-telegram.md](contas-e-telegram.md). Não fazem parte do Item 7.
 
 O MER não tem como identificar um paciente fora do sistema nem como controlar quem acessa os dados. O chatbot do Telegram precisa das duas coisas. As adequações abaixo só acrescentam estruturas, e a tabela `usuarios` continua representando os pacientes.
 
 - **Novo campo `usuarios.cpf`:** `char(11)` com apenas dígitos, opcional e único quando preenchido. Identifica o paciente no bot. É opcional no banco porque os pacientes já cadastrados não têm CPF; a API o exige nos novos cadastros.
 - **Nova tabela `contas`** (modelo `Conta`, app `contas`): `cpf`, `nome`, `perfil`, `password`, `last_login`, `is_active`, `telegram_chat_id` e `usuario_id`. Representa o acesso ao sistema, separado do paciente: um gestor tem conta sem ser paciente, e um paciente pode não ter conta. Por isso, a conta não foi acrescentada à tabela `usuarios`. A senha é guardada somente como hash, pelo mecanismo padrão do Django. `usuario_id` é uma chave 1:1 opcional, obrigatória para o perfil Paciente por restrição no banco. `telegram_chat_id` é único, para que um chat pertença a uma só conta.
 - **Tabelas do Django:** a instalação de `django.contrib.auth`, `contenttypes` e `rest_framework.authtoken` cria as tabelas internas desses apps, entre elas a dos tokens de acesso.
+
 Os campos existentes `doses`, `periodicidade` e `intervalo` continuam definindo a geração das doses. Por decisão do responsável em 23/11/2026, não serão acrescentados campos de reaplicação nem uma tabela de lista de espera; a indisponibilidade apenas impede o agendamento.
 
 ## Adequação para o login dos operadores
 
-Por decisão do responsável em 02/12/2026 (issue #39), a plataforma passou a exigir login. A tabela `usuarios` do MER continua representando os pacientes e não foi alterada. As contas de quem opera o sistema usam as tabelas padrão da autenticação do Django (`auth_user` e as auxiliares de permissões) e a tabela `authtoken_token` do DRF, que guarda o token de cada operador. Essas tabelas vêm das migrations das próprias bibliotecas; nenhuma migration do projeto foi criada ou alterada.
+Por decisão do responsável em 02/12/2026 (issue #39), a plataforma passou a exigir login. A tabela `usuarios` do MER continua representando os pacientes e não foi alterada. As contas de quem opera o sistema ficam na tabela `contas`, descrita na seção anterior, e o token de cada uma fica na tabela `authtoken_token` do DRF.

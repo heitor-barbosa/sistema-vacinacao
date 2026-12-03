@@ -1,177 +1,121 @@
 # SIGV — Sistema Inteligente de Gestão da Vacinação
 
-O SIGV é um sistema de agendamento de vacinas com cadastro de pacientes e alergias, geração automática dos agendamentos de cada dose e acompanhamento das aplicações.
+O SIGV é um sistema web de agendamento de vacinas. Ele cadastra pacientes, alergias e vacinas, cria automaticamente os agendamentos de todas as doses, controla o estoque por lotes e tem um bot do Telegram para os pacientes.
 
-Projeto acadêmico desenvolvido para as disciplinas de Software para Persistência de Dados, Manutenção de Software e Implantação e Entrega de Software.
+Projeto acadêmico das disciplinas Software para Persistência de Dados, Manutenção de Software e Implantação e Entrega de Software.
 
-## Documentação
+## Como executar
 
-- [Enunciado completo e regras do projeto](docs/instrucoes-projeto.md)
-- [Modelo de entidade e relacionamento (MER)](docs/mer-vacinacao.png)
-- [Instalação, configuração e contrato da API](docs/backend.md)
-- [Instalação e uso do frontend](docs/frontend.md)
-- [Modelo de dados e adequações ao MER](docs/modelo-dados.md)
-- [Planejamento da evolução para o SIGV](docs/planejamento.md)
-- [Estoque de vacinas e regras de agendamento (proposta)](docs/estoque-e-regras-agendamento.md)
-- [Contas de acesso e chatbot do Telegram (especificação)](docs/contas-e-telegram.md)
-- [Chatbot do Telegram: instalação e uso](docs/telegram-chatbot.md)
-- [Implantação e CI/CD](docs/implantacao.md)
-- [Enunciado de Implantação e Entrega de Software (PDF)](docs/evidencias/enunciado-implantacao-e-entrega.pdf)
-- [Repositório e versão inicial](docs/evidencias/1/repositorio-e-versao-inicial.md)
-- [Leitura de código e dívida técnica](docs/evidencias/2/leitura-codigo-divida-tecnica.md)
-- [Análise estática com SonarQube Cloud](docs/evidencias/3/analise-estatica.md)
-- [Pipeline de CI/CD: evidências e justificativa](docs/evidencias/4/pipeline-ci-cd.md)
-- [Refatorações em pull requests](docs/evidencias/5/refatoracoes-em-prs.md)
-- [Execução da CI/CD nas pull requests](docs/evidencias/6/execucao-ci-cd-nas-prs.md)
-- [Comparação da análise estática após as refatorações](docs/evidencias/7/comparacao-analise-estatica.md)
-- [Tag da versão final](docs/evidencias/8/tag-versao-final.md)
-- [Observabilidade com Prometheus e Grafana](docs/evidencias/9/observabilidade.md)
-- [Orientações para agentes](AGENTS.md)
+A forma mais simples é com o Docker. Na raiz do repositório:
 
-## Tecnologias escolhidas
+```bash
+cp .env.example .env    # preencha DJANGO_SECRET_KEY e DB_PASSWORD
+docker compose up -d --build
+docker compose exec backend python manage.py createsuperuser
+```
 
-| Tecnologia | Responsabilidade |
+O último comando cria a conta de acesso e pede CPF, nome e senha. Depois, abra `http://localhost:8080` e entre com o CPF e a senha.
+
+Outras opções:
+
+- **Sem Docker:** siga os manuais do [backend](docs/backend.md) e do [frontend](docs/frontend.md).
+- **Bot do Telegram:** é opcional. Veja o [manual do bot](docs/telegram-chatbot.md).
+- **Prometheus e Grafana:** são opcionais. Veja a seção [Monitoramento](docs/implantacao.md#monitoramento).
+
+## Funcionalidades
+
+- Inclusão, exclusão, consulta e listagem de pacientes, vacinas, alergias e agendas.
+- Criação automática de todas as doses, conforme a periodicidade e o intervalo da vacina.
+- Agendas do dia, filtro por situação e baixa como realizada ou cancelada.
+- Agendamentos de cada paciente, com data, situação, vacina e dose.
+- Estoque por lotes: o agendamento reserva as doses, e a aplicação usa o lote válido que vence primeiro.
+- Cancelamento automático da agenda quando o paciente não comparece.
+- Login com a verificação "sou humano".
+- Bot do Telegram para consultar, agendar e cancelar agendamentos.
+
+## Tecnologias
+
+| Parte | Tecnologias |
 | --- | --- |
-| Python 3.12+ | Linguagem do backend. |
-| Django 5.2 | Estrutura da aplicação backend. |
-| Django ORM | Persistência, relacionamentos e migrations do banco de dados. |
-| Django REST Framework (DRF) | API para comunicação com o frontend. |
-| PostgreSQL | Banco de dados da aplicação, configurado pelo `.env`. |
-| React + JavaScript | Interface com formulários, listagens e consulta dos agendamentos. |
-| Vite | Servidor de desenvolvimento e build do frontend. |
-| Docker + Docker Compose | Empacotamento de backend, frontend e banco em containers, para executar o sistema da mesma forma em qualquer hospedagem. |
-| Gunicorn | Servidor da API Django na implantação. |
-| Nginx | Publicação do frontend e encaminhamento de `/api` ao backend na implantação. |
-| GitHub Actions | CI/CD: testes, build, publicação das imagens no GitHub Container Registry e deploy. |
-| Prometheus + Grafana | Coleta e visualização da latência da API. |
-| python-telegram-bot | Chatbot do Telegram, em `telegram-chatbot/`, que usa a API do backend. |
-
-As versões exatas das dependências do backend estão em `backend/requirements.txt`. A conexão PostgreSQL é configurada em `backend/.env`, a partir de `.env.example`. As dependências do frontend são registradas em `frontend/package.json` e fixadas no `package-lock.json`. O sistema será hospedado depois de pronto; a implantação e o CI/CD já estão preparados para qualquer hospedagem com Docker, conforme o [guia de implantação](docs/implantacao.md).
-
-## Decisões do projeto
-
-- **Monorepo:** backend, frontend e documentação ficarão no mesmo repositório, facilitando o acompanhamento de mudanças relacionadas.
-- **Pastas separadas:** o código Django ficará em `backend/` e o React em `frontend/`. Cada aplicação terá suas próprias dependências e comandos de execução.
-- **Organização simples:** a estrutura de pastas será suficiente, sem ferramentas adicionais de gerenciamento de monorepo.
-- **Views e rotas explícitas:** a API usa views genéricas do DRF e URLs declaradas com `path()`, sem ViewSets nem routers.
-- **Regras no backend:** geração das doses, cálculo das datas, validações e mudanças de situação das agendas serão tratados no backend. O React consumirá a API e apresentará os dados.
-- **Situação como enumeração:** serão utilizados os recursos de enumeração do Django, como `TextChoices`, para representar Agendado, Realizado e Cancelado, adaptando à stack Python o requisito de ENUM citado para Java.
-- **Fidelidade ao enunciado:** a implementação seguirá os requisitos e o MER fornecidos. Adequações no modelo serão justificadas e documentadas.
-- **Login dos operadores (decisão do responsável em 02/12/2026, issue #39):** somente os operadores, que aplicam as vacinas, acessam a plataforma. Os pacientes, que no enunciado ficam na tabela Usuários, são dados controlados pelos operadores e não têm acesso. As contas usam a autenticação do Django, sem alterar o MER. O login tem a verificação "sou humano" do Cloudflare Turnstile, gratuito; o desenvolvimento usa as chaves de teste da Cloudflare, e a hospedagem, as chaves reais.
-- **Código simples:** serão priorizadas soluções fáceis de entender, manter e explicar na apresentação acadêmica. Funcionalidades extras e complexidade sem necessidade ficam fora do escopo.
+| Backend | Python 3.12, Django 5.2 e Django REST Framework |
+| Banco de dados | PostgreSQL, acessado pelo Django ORM |
+| Frontend | React, JavaScript e Vite |
+| Bot | python-telegram-bot |
+| Login | Cloudflare Turnstile, para a verificação "sou humano" |
+| Implantação | Docker Compose, Gunicorn e Nginx |
+| CI/CD e qualidade | GitHub Actions e SonarQube Cloud |
+| Monitoramento | Prometheus e Grafana |
 
 ## Organização do repositório
 
 ```text
 sistema-vacinacao/
-├── .github/
-│   ├── pull_request_template.md
-│   └── workflows/ci-cd.yml   # pipeline de CI/CD
-├── .env.example              # variáveis do docker-compose
-├── AGENTS.md
-├── README.md
-├── docker-compose.yml        # banco, backend e frontend em containers
-├── docs/
-├── backend/     # Django + DRF: apps usuarios e vacinacao; Dockerfile da API
-├── frontend/    # React + Vite: Início, Agendas, Pacientes, Vacinas, Estoque e Alergias; Dockerfile com Nginx
-├── monitoramento/  # configuração do Prometheus e dashboard do Grafana
-└── telegram-chatbot/  # Bot do Telegram (python-telegram-bot), que usa a API do backend
+├── backend/            # API: apps usuarios, vacinacao, contas e bot
+├── frontend/           # telas em React
+├── telegram-chatbot/   # bot do Telegram, que usa a API
+├── monitoramento/      # configuração do Prometheus e do Grafana
+├── docs/               # documentação, evidências e relatórios
+├── .github/            # pipeline e modelo de pull request
+└── docker-compose.yml  # sistema completo em containers
 ```
 
-## Funcionalidades da API
+## Documentação
 
-- Inclusão, exclusão, consulta e listagem de vacinas, alergias, pacientes e agendas; alteração é opcional no enunciado.
-- Associação de zero ou várias alergias a cada paciente.
-- Geração automática de todos os agendamentos de uma vacina conforme doses, periodicidade e intervalo.
-- Acesso restrito aos operadores: toda a API exige login, feito em `/api/login/` com usuário e senha, que devolve o token enviado nas demais requisições.
-- Consulta de agendas realizadas e canceladas.
-- Consulta das agendas do dia, ordenadas por situação: agendadas, realizadas e canceladas.
-- Baixa de uma agenda como realizada ou cancelada, registrando a data do dia em `data_situacao`.
-- Visualização dos agendamentos de cada paciente com data, situação, vacina e dose.
-- Cadastro, consulta, listagem e exclusão de lotes de vacinas, com a classificação da validade.
-- Reserva de estoque no agendamento: cada dose agendada reserva uma unidade, e sem estoque disponível o agendamento é recusado com uma mensagem de indisponibilidade, sem criar nenhuma dose.
-- Consumo do lote na aplicação: na baixa Realizado, o sistema escolhe o lote válido que vence primeiro, desconta uma dose e informa o lote usado; sem lote válido, a baixa é recusada.
-- Apresentação do estoque nas telas: doses em lotes válidos, reservadas e disponíveis no Estoque, disponibilidade em Vacinas e no Novo agendamento, e o lote aplicado na consulta das agendas.
+| Assunto | Documentos |
+| --- | --- |
+| Requisitos | [Enunciado](docs/instrucoes-projeto.md), [MER](docs/mer-vacinacao.png) e [planejamento](docs/planejamento.md) |
+| Regras e dados | [Modelo de dados](docs/modelo-dados.md), [estoque e agendamento](docs/estoque-e-regras-agendamento.md) e [contas e Telegram](docs/contas-e-telegram.md) |
+| Manuais | [Backend e API](docs/backend.md), [frontend](docs/frontend.md), [bot do Telegram](docs/telegram-chatbot.md) e [implantação e CI/CD](docs/implantacao.md) |
 
-A API implementa os itens 1 a 6. O estoque de vacinas está [especificado](docs/estoque-e-regras-agendamento.md) e implementado: controle por lotes e validade, reserva no agendamento e escolha automática do lote na aplicação, pela API e pelas telas. A proposta permanece candidata à funcionalidade adicional do Item 7, conforme decisão pendente D01.
+### Entregas por disciplina
 
-**Escopo atual:** por decisão do responsável, o desenvolvimento se limita aos itens 1 a 6 e a essa proposta. Em 24/11/2026, o responsável incluiu no escopo as contas de acesso (perfis Paciente, Gestor e Administrador), o CPF do paciente e um chatbot do Telegram para consultar, agendar e cancelar agendamentos, na pasta `telegram-chatbot/`. Essa ampliação está [especificada](docs/contas-e-telegram.md) e não é a funcionalidade do Item 7. As contas, o CPF, os endpoints do bot e o próprio bot já foram implementados, inclusive no Docker Compose e no CI/CD. As demais funcionalidades do SIGV, listadas no [planejamento](docs/planejamento.md), ficam como referência e não serão iniciadas sem nova decisão. O frontend oferece as quatro telas essenciais, com cadastro e listagem na mesma tela, sem login ou edição. Por solicitação do responsável, também há menu lateral e uma página Início com resumo e calendário de prévia dos agendamentos.
+| Disciplina | Documentos |
+| --- | --- |
+| Software para Persistência de Dados | [Relatório](docs/relatorio/persistencia-de-dados/relatorio.pdf), [Django ORM](docs/relatorio/persistencia-de-dados/framework-persistencia.pdf), [funcionalidade adicional](docs/relatorio/persistencia-de-dados/funcionalidade-adicional.pdf) e [manual de instalação](docs/relatorio/persistencia-de-dados/leitame.txt) |
+| Manutenção de Software | [Relatório](docs/relatorio/manutencao-de-software/relatorio.pdf) |
+| Implantação e Entrega de Software | [Relatório](docs/relatorio/implantacao-e-entrega/relatorio.pdf), [enunciado](docs/evidencias/enunciado-implantacao-e-entrega.pdf) e evidências abaixo |
 
-Os detalhes e as regras completas estão no [enunciado](docs/instrucoes-projeto.md).
+Evidências de Implantação e Entrega de Software:
 
-## Instalação e execução
+1. [Repositório e versão inicial](docs/evidencias/1/repositorio-e-versao-inicial.md)
+2. [Leitura de código e dívida técnica](docs/evidencias/2/leitura-codigo-divida-tecnica.md)
+3. [Análise estática](docs/evidencias/3/analise-estatica.md)
+4. [Pipeline de CI/CD](docs/evidencias/4/pipeline-ci-cd.md)
+5. [Refatorações em pull requests](docs/evidencias/5/refatoracoes-em-prs.md)
+6. [Execução da CI/CD nas pull requests](docs/evidencias/6/execucao-ci-cd-nas-prs.md)
+7. [Comparação da análise estática](docs/evidencias/7/comparacao-analise-estatica.md)
+8. [Tag da versão final](docs/evidencias/8/tag-versao-final.md)
+9. [Observabilidade](docs/evidencias/9/observabilidade.md)
 
-Siga o [manual do backend](docs/backend.md) para criar a venv, instalar as dependências, preencher o `.env` e executar a API. O banco PostgreSQL deve ser criado manualmente antes de aplicar as migrations.
+Ainda faltam o vídeo de até 8 minutos, com o nome dos participantes, e a [hospedagem na AWS](https://github.com/heitor-barbosa/sistema-vacinacao/issues/48).
 
-Depois da instalação e configuração, em `backend/`, com a venv ativa:
+## Escopo
 
-```bash
-python manage.py migrate
-python manage.py createsuperuser
-python manage.py runserver
-```
+Os itens 1 a 6 do enunciado estão implementados. Para o Item 7, a funcionalidade proposta é o controle de estoque por lotes.
 
-O `createsuperuser` cria a conta de operador usada para entrar na plataforma; basta fazê-lo uma vez.
+Por decisão do responsável, o projeto também recebeu recursos que não estão no enunciado:
 
-Para testar sem criar ou acessar bancos PostgreSQL:
+- **24/11/2026:** contas de acesso, CPF do paciente e bot do Telegram.
+- **02/12/2026:** login na plataforma, destinado aos operadores que aplicam as vacinas.
+
+As demais funcionalidades listadas no [planejamento](docs/planejamento.md) são apenas referência e dependem de nova decisão.
+
+## Testes e CI/CD
+
+Em `backend/`, com a venv ativa. Os testes usam um banco temporário em memória:
 
 ```bash
 python manage.py test config usuarios vacinacao contas bot --settings=config.test_settings
 ```
 
-Os testes usam SQLite em memória. O pipeline de CI executa os mesmos testes também em um PostgreSQL real.
-
-### Frontend
-
-Com o backend em execução, em outro terminal:
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
-
-Abra `http://127.0.0.1:5173/`. O endereço padrão da API é `http://127.0.0.1:8000/api`, configurável por `VITE_API_URL` em `frontend/.env`. O exemplo de CORS do backend já permite essa origem. Consulte o [manual do frontend](docs/frontend.md) para configuração, uso e preview do build.
-
-Para verificar o frontend, em `frontend/`:
+Em `frontend/`:
 
 ```bash
 npm test
-npm run build
 ```
 
-### Chatbot do Telegram
-
-Com o backend em execução, siga o [manual do bot](docs/telegram-chatbot.md) para criar o bot no @BotFather, configurar o `.env` e executá-lo em `telegram-chatbot/` com `python bot.py`. A mesma `BOT_API_KEY` precisa estar no `backend/.env`.
-
-### Sistema completo com Docker
-
-Para executar banco, API e frontend juntos, como na implantação, na raiz do repositório:
-
-```bash
-cp .env.example .env    # preencha DJANGO_SECRET_KEY e DB_PASSWORD
-docker compose up -d --build
-```
-
-Abra `http://localhost:8080`. O bot do Telegram é opcional e só é iniciado com `COMPOSE_PROFILES=telegram` no `.env` ([como configurar](docs/implantacao.md#bot-do-telegram)). Detalhes, variáveis e o passo a passo do deploy estão no [guia de implantação](docs/implantacao.md).
-
-## CI/CD
-
-A cada push, em qualquer branch, e a cada pull request para `main` ou `develop`, o GitHub Actions executa os testes do backend (SQLite e PostgreSQL), os testes e o build do frontend, os testes do bot do Telegram e a construção das imagens Docker. Na `main`, também publica as imagens no GitHub Container Registry e aciona o deploy, quando a hospedagem estiver configurada. Veja o [guia de implantação](docs/implantacao.md#2-pipeline-de-cicd).
-
-O workflow também envia a análise estática do backend e do frontend ao SonarQube Cloud, usando o secret `SONAR_TOKEN`. O job de análise aguarda os testes e o build e importa os relatórios de cobertura gerados com Coverage.py e Vitest. PRs de forks não executam esse job por não receberem o secret. A configuração e o roteiro para registrar as evidências estão no [guia de análise estática](docs/evidencias/3/analise-estatica.md).
-
-## Entregáveis acadêmicos
-
-- Código-fonte do projeto.
-- Vídeo de até cinco minutos explicando o funcionamento, com o nome dos participantes; o link poderá ser registrado em `video.txt`.
-- PDF separado com a descrição e o impacto da funcionalidade adicional.
-- Explicação das tecnologias utilizadas e manual de instalação, configuração e execução, exigidos pela escolha de outra tecnologia.
-- PDF de aproximadamente cinco páginas sobre o Django ORM, utilizado para persistência.
-- Justificativa documentada de eventuais adequações do modelo de dados.
+A cada push, o GitHub Actions executa os testes, a análise do SonarQube Cloud e a construção das imagens Docker. Na `main`, também publica as imagens e aciona o deploy, quando a hospedagem estiver configurada. Veja o [guia de implantação](docs/implantacao.md#2-pipeline-de-cicd).
 
 ## Contribuições
 
-Antes de implementar, leia o [enunciado](docs/instrucoes-projeto.md) e as [orientações para agentes](AGENTS.md). Mantenha as mudanças limitadas à tarefa e descreva sua verificação usando o [template de pull request](.github/pull_request_template.md).
-
-Use Conventional Commits nas mensagens de commit e nos títulos das PRs, no formato `tipo(escopo opcional): descrição curta`. Exemplo: `docs: documenta os requisitos do projeto`.
+Antes de implementar, leia o [enunciado](docs/instrucoes-projeto.md) e os [padrões do projeto](AGENTS.md). Use o [modelo de pull request](.github/pull_request_template.md) e Conventional Commits, como em `docs: documenta os requisitos do projeto`.

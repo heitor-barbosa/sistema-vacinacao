@@ -1,0 +1,277 @@
+% Para gerar o PDF, envie esta pasta inteira ao Overleaf ou execute: pdflatex (duas vezes).
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[brazilian]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable,array,calc}
+\usepackage{float}
+\usepackage{etoolbox}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.2}
+\setcounter{secnumdepth}{0}
+\floatplacement{figure}{H}
+\setkeys{Gin}{width=0.85\textwidth}
+\AtBeginEnvironment{longtable}{\small}
+\AtBeginEnvironment{verbatim}{\footnotesize}
+\newcounter{none}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  {\large Universidade Federal de Goiás\\ Instituto de Informática\\ Engenharia de Software\par}
+  \vfill
+  {\Huge\bfseries SIGV\par}
+  \vspace{0.5em}
+  {\Large Sistema Inteligente de Gestão da Vacinação\par}
+  \vspace{2em}
+  {\Large\bfseries Django ORM: o framework de persistência do projeto\par}
+  \vspace{0.5em}
+  {\large Software para Persistência de Dados --- 2026/2\par}
+  \vfill
+  {\large Brenner Rodrigues\\ Davi Augusto\\ Gabriel Tessarolo Helmer\\ Heitor Barbosa Souza\par}
+  \vspace{2em}
+  {\large Professor: Elias Batista\par}
+  \vspace{2em}
+  \url{https://github.com/heitor-barbosa/sistema-vacinacao}
+  \vfill
+  {\large Dezembro de 2026\par}
+\end{titlepage}
+
+\section{O que é o Django ORM}\label{o-que-uxe9-o-django-orm}
+
+O Django ORM é o framework de persistência que acompanha o Django, um framework web em Python. ORM significa mapeamento objeto-relacional: cada tabela do banco é representada por uma classe, e cada linha, por um objeto. O programador trabalha com objetos, e o framework gera o SQL.
+
+Ele funciona com PostgreSQL, MySQL, MariaDB, Oracle e SQLite. O SIGV usa PostgreSQL na aplicação e SQLite em memória nos testes rápidos, com as mesmas classes.
+
+\section{Comparação com Hibernate/JPA}\label{comparauxe7uxe3o-com-hibernatejpa}
+
+Os dois resolvem o mesmo problema, e quase todo recurso de um tem equivalente no outro:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Hibernate/JPA & Django ORM \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{@Entity} & Classe que herda de \texttt{models.Model} \\
+\texttt{@ManyToOne} & \texttt{ForeignKey} \\
+\texttt{@ManyToMany} & \texttt{ManyToManyField} \\
+\texttt{@Enumerated} & \texttt{TextChoices} e \texttt{IntegerChoices} \\
+JPQL e Criteria API & QuerySet \\
+\texttt{JOIN\ FETCH} & \texttt{select\_related} \\
+\texttt{@Transactional} & \texttt{transaction.atomic} \\
+\texttt{PESSIMISTIC\_WRITE} & \texttt{select\_for\_update} \\
+Flyway ou Liquibase & Migrations, já incluídas \\
+\end{longtable}
+}
+
+A principal diferença está em como os objetos são salvos. No JPA, o \texttt{EntityManager} acompanha os objetos e grava as alterações automaticamente no fim da transação. No Django, o próprio objeto tem o método \texttt{save()}, e nada é gravado até que ele seja chamado. Esse padrão é conhecido como \emph{Active Record}.
+
+\section{Mapeamento das tabelas}\label{mapeamento-das-tabelas}
+
+Esta é a classe que representa a tabela \texttt{lotes} do SIGV:
+
+\begin{verbatim}
+class Lote(models.Model):
+    vacina = models.ForeignKey(Vacina, on_delete=models.CASCADE, related_name="lotes")
+    numero = models.CharField(max_length=30)
+    fabricante = models.CharField(max_length=60)
+    validade = models.DateField()
+    quantidade = models.PositiveIntegerField()
+
+    class Meta:
+        db_table = "lotes"
+        ordering = ["validade", "id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["vacina", "numero"], name="lote_numero_unico_por_vacina"
+            ),
+        ]
+\end{verbatim}
+
+Cada atributo vira uma coluna. A chave primária \texttt{id} é criada automaticamente. A classe \texttt{Meta} define o nome da tabela, a ordem padrão e as restrições.
+
+\subsection{Enumerações}\label{enumerauxe7uxf5es}
+
+O enunciado pede um ENUM para a situação da agenda. No Django, ele é feito com \texttt{TextChoices}:
+
+\begin{verbatim}
+class Situacao(models.TextChoices):
+    AGENDADO = "Agendado", "Agendado"
+    REALIZADO = "Realizado", "Realizado"
+    CANCELADO = "Cancelado", "Cancelado"
+\end{verbatim}
+
+\subsection{Regras no próprio banco}\label{regras-no-pruxf3prio-banco}
+
+Além das validações da API, o SIGV grava regras no banco com \texttt{CheckConstraint}. Uma delas garante que \texttt{data\_situacao} seja nula quando a agenda está agendada e preenchida nos outros casos. Assim, o dado fica correto mesmo se for alterado por fora do sistema.
+
+\section{Relacionamentos}\label{relacionamentos}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Relacionamento
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Como foi mapeado
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Uma vacina tem vários lotes & \texttt{ForeignKey} em \texttt{Lote} \\
+Um paciente tem várias agendas & \texttt{ForeignKey} em \texttt{Agenda} \\
+Pacientes têm várias alergias, e vice-versa & \texttt{ManyToManyField} em \texttt{Usuario} \\
+\end{longtable}
+}
+
+O parâmetro \texttt{on\_delete} define o que acontece ao excluir o registro relacionado:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{\texttt{CASCADE}:} excluir uma vacina exclui também seus lotes e agendas.
+\item
+  \textbf{\texttt{RESTRICT}:} um lote já usado em uma aplicação não pode ser excluído.
+\end{itemize}
+
+O \texttt{related\_name} permite navegar no sentido inverso. Com ele, \texttt{vacina.lotes.all()} devolve os lotes de uma vacina.
+
+\section{Migrations}\label{migrations}
+
+Migrations são arquivos que registram cada mudança na estrutura do banco. O processo tem dois comandos:
+
+\begin{verbatim}
+python manage.py makemigrations   # cria o arquivo com as mudanças nas classes
+python manage.py migrate          # aplica no banco o que estiver pendente
+\end{verbatim}
+
+O Django guarda no banco quais migrations já foram aplicadas. Por isso, todos do grupo chegam à mesma estrutura executando um só comando. Este é um trecho do SQL gerado para criar a tabela \texttt{lotes} no PostgreSQL:
+
+\begin{verbatim}
+CREATE TABLE "lotes" (
+    "id" integer NOT NULL PRIMARY KEY GENERATED BY DEFAULT AS IDENTITY,
+    "numero" varchar(30) NOT NULL,
+    "fabricante" varchar(60) NOT NULL,
+    "validade" date NOT NULL,
+    "quantidade" integer NOT NULL CHECK ("quantidade" >= 0),
+    "vacina_id" integer NOT NULL
+);
+\end{verbatim}
+
+O \texttt{PositiveIntegerField} da classe virou a restrição \texttt{CHECK}, que impede quantidades negativas.
+
+\section{Consultas}\label{consultas}
+
+As consultas são feitas com QuerySets, que podem ser montados em etapas. O SIGV usa isso nos filtros da tela Agendas:
+
+\begin{verbatim}
+agendas = Agenda.objects.select_related("usuario", "vacina", "lote")
+
+if "data" in filtros:
+    agendas = agendas.filter(data=filtros["data"])
+
+if "situacao" in filtros:
+    agendas = agendas.filter(situacao=filtros["situacao"])
+\end{verbatim}
+
+O banco só é consultado quando o resultado é usado. Os valores são enviados separados do SQL, o que protege contra injeção de SQL.
+
+\subsection{O problema N+1}\label{o-problema-n1}
+
+Um erro comum em ORMs é fazer uma consulta para a lista e mais uma para cada item dela. O \texttt{select\_related} resolve isso com um \texttt{JOIN}. Medimos a diferença ao listar 17 agendas com o nome da vacina:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lr@{}}
+\toprule\noalign{}
+Forma de consultar & Consultas SQL \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Sem \texttt{select\_related} & 18 \\
+Com \texttt{select\_related} & 1 \\
+\end{longtable}
+}
+
+\subsection{Cálculos no banco}\label{cuxe1lculos-no-banco}
+
+O ORM também soma e conta registros. A listagem de vacinas calcula o estoque e as reservas de todas elas em apenas duas consultas, qualquer que seja a quantidade de vacinas cadastradas.
+
+\section{Transações e acessos simultâneos}\label{transauxe7uxf5es-e-acessos-simultuxe2neos}
+
+Criar um agendamento pode gravar várias doses. O \texttt{transaction.atomic} garante que todas sejam gravadas ou nenhuma:
+
+\begin{verbatim}
+@transaction.atomic
+def criar_agendas(*, usuario, vacina, data, hora, observacoes=""):
+    datas = calcular_datas_das_doses(vacina, data)
+    bloquear_lotes(vacina)
+    ...
+    return Agenda.objects.bulk_create(agendas)
+\end{verbatim}
+
+A função \texttt{bloquear\_lotes} usa \texttt{select\_for\_update}, que bloqueia os lotes da vacina até o fim da transação. Se duas pessoas tentarem agendar a última dose ao mesmo tempo, a segunda espera a primeira terminar e recebe o aviso de indisponibilidade. O \texttt{bulk\_create} grava todas as doses com um único comando.
+
+\section{Vantagens e limitações}\label{vantagens-e-limitauxe7uxf5es}
+
+\textbf{Vantagens}
+
+\begin{itemize}
+\tightlist
+\item
+  O modelo de dados fica em um só lugar, escrito em Python e fácil de ler.
+\item
+  As migrations já fazem parte do framework.
+\item
+  O mesmo código funciona em bancos diferentes, o que facilita os testes.
+\end{itemize}
+
+\textbf{Limitações}
+
+\begin{itemize}
+\tightlist
+\item
+  Esconder o SQL facilita criar consultas lentas sem perceber, como no problema N+1.
+\item
+  Alterações em um objeto são perdidas se o \texttt{save()} for esquecido.
+\item
+  Consultas muito específicas podem exigir SQL escrito à mão. Isso não foi necessário no SIGV.
+\end{itemize}
+
+\section{Conclusão}\label{conclusuxe3o}
+
+O Django ORM atendeu a todas as necessidades de persistência do SIGV: mapeamento, relacionamentos, enumerações, restrições, transações e controle de acessos simultâneos. A experiência também mostrou que usar um ORM não dispensa conhecer SQL, porque foi a contagem das consultas que revelou o excesso delas na listagem de vacinas.
+
+\section{Referências}\label{referuxeancias}
+
+\begin{itemize}
+\tightlist
+\item
+  Documentação do Django --- Models: \url{https://docs.djangoproject.com/en/5.2/topics/db/models/}
+\item
+  Documentação do Django --- Consultas: \url{https://docs.djangoproject.com/en/5.2/topics/db/queries/}
+\item
+  Documentação do Django --- Migrations: \url{https://docs.djangoproject.com/en/5.2/topics/migrations/}
+\item
+  Documentação do Django --- Transações: \url{https://docs.djangoproject.com/en/5.2/topics/db/transactions/}
+\end{itemize}
+
+\end{document}

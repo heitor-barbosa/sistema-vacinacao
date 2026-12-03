@@ -1,6 +1,6 @@
 # Estoque de vacinas e regras de agendamento
 
-> **Situação:** em implementação. O cadastro de lotes pela API (RN01 a RN03, RN08 e RN20, issue #11) e a reserva no agendamento, com o estoque informado nas respostas de vacina (RN04, RN05 e RN07, issue #12), e o consumo do lote na baixa Realizado (RN06, issue #13) estão implementados e documentados no [manual do backend](backend.md#lotes). As telas apresentam a disponibilidade e o lote utilizado (issue #14), conforme o [manual do frontend](frontend.md#estoque). As decisões em aberto estão na seção [7](#7-decisões-e-recomendações) e no [planejamento](planejamento.md#3-decisões-pendentes).
+> **Situação:** implementado na API e nas telas. O uso está descrito nos manuais do [backend](backend.md#lotes) e do [frontend](frontend.md#estoque).
 
 O estoque de vacinas foi sugerido pelo professor em 17/11/2026. Em **23/11/2026**, o responsável confirmou o controle por **lotes, validade e reservas** e retirou da proposta as regras adicionais de reaplicação e a lista de espera.
 

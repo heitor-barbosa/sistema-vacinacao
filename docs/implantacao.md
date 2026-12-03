@@ -79,19 +79,13 @@ Depois:
 docker compose up -d --build
 ```
 
-Na primeira vez, crie a conta de operador usada no login:
+Na primeira vez, crie a conta de Administrador, usada no login e no cadastro de gestores pela API. O comando pede o CPF, o nome e a senha:
 
 ```bash
 docker compose exec backend python manage.py createsuperuser
 ```
 
 Abra `http://localhost:8080` e entre com essa conta. A API também responde nesse endereço, em `http://localhost:8080/api/`, e exige login.
-
-Na primeira execução, crie o Administrador, que cadastra os gestores pela API. O comando pede o CPF, o nome e a senha:
-
-```bash
-docker compose exec backend python manage.py createsuperuser
-```
 
 | Ação | Comando |
 | --- | --- |
