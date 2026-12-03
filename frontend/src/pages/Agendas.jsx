@@ -132,7 +132,7 @@ export default function Agendas({ usuarioInicial, dataInicial }) {
         {mensagens}
         <section className="painel" aria-label="Cadastro de agendamento">
           <form className="formulario" onSubmit={salvar}>
-            <label>Paciente<select name="usuario" defaultValue={filtros.usuario} required autoFocus>
+            <label>Paciente<select name="usuario" defaultValue={filtros.usuario} required>
               <option value="" disabled>Selecione</option>
               {pacientes.map((paciente) => <option key={paciente.id} value={paciente.id}>{paciente.nome} (#{paciente.id})</option>)}
             </select></label>
@@ -152,7 +152,7 @@ export default function Agendas({ usuarioInicial, dataInicial }) {
             <label>Horário<input type="time" name="hora" required /></label>
             <label className="campo-inteiro">Observações (opcional)<textarea name="observacoes" maxLength={200} /></label>
             <div className="acoes-formulario">
-              <button className="primario" disabled={ocupado}>{ocupado ? 'Salvando...' : 'Salvar agendamento'}</button>
+              <button type="submit" className="primario" disabled={ocupado}>{ocupado ? 'Salvando...' : 'Salvar agendamento'}</button>
               <button type="button" onClick={() => abrirCadastro(false)} disabled={ocupado}>Cancelar</button>
             </div>
           </form>

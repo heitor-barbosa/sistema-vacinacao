@@ -91,7 +91,7 @@ export default function Vacinas() {
         {mensagens}
         <section className="painel" aria-label="Cadastro de vacina">
           <form className="formulario" onSubmit={salvar}>
-            <label className="campo-inteiro">Título<input name="titulo" maxLength={60} required autoFocus /></label>
+            <label className="campo-inteiro">Título<input name="titulo" maxLength={60} required /></label>
             <label className="campo-inteiro">Descrição (opcional)<textarea name="descricao" maxLength={200} /></label>
             <label>Doses<input type="number" name="doses" min={1} step={1} value={doses} onChange={(e) => setDoses(e.target.value)} required /></label>
             {doses > 1 && <>
@@ -102,7 +102,7 @@ export default function Vacinas() {
               <label>Intervalo<input type="number" name="intervalo" min={1} step={1} required /></label>
             </>}
             <div className="acoes-formulario">
-              <button className="primario" disabled={ocupado}>{ocupado ? 'Salvando...' : 'Salvar vacina'}</button>
+              <button type="submit" className="primario" disabled={ocupado}>{ocupado ? 'Salvando...' : 'Salvar vacina'}</button>
               <button type="button" onClick={() => abrirTela({})} disabled={ocupado}>Cancelar</button>
             </div>
           </form>

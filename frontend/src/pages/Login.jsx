@@ -32,10 +32,10 @@ export default function Login({ aoEntrar }) {
         <h1>SIGV</h1>
         <p className="subtitulo">Sistema Inteligente de Gestão da Vacinação. Entre com sua conta de operador.</p>
         {erro && <p className="mensagem erro" role="alert">{erro}</p>}
-        <label>Usuário<input name="usuario" autoComplete="username" required autoFocus /></label>
+        <label>Usuário<input name="usuario" autoComplete="username" required /></label>
         <label>Senha<input type="password" name="senha" autoComplete="current-password" required /></label>
         <VerificacaoHumana key={tentativa} aoVerificar={setCaptcha} />
-        <button className="primario" disabled={ocupado || !captcha}>{ocupado ? 'Entrando...' : 'Entrar'}</button>
+        <button type="submit" className="primario" disabled={ocupado || !captcha}>{ocupado ? 'Entrando...' : 'Entrar'}</button>
       </form>
     </main>
   );

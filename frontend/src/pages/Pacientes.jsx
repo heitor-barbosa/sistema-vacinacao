@@ -100,7 +100,7 @@ export default function Pacientes({ verAgendas }) {
         {mensagens}
         <section className="painel" aria-label="Cadastro de paciente">
           <form className="formulario" onSubmit={salvar}>
-            <label className="campo-inteiro">Nome<input name="nome" maxLength={60} required autoFocus /></label>
+            <label className="campo-inteiro">Nome<input name="nome" maxLength={60} required /></label>
             <label>CPF<input name="cpf" inputMode="numeric" maxLength={14} pattern="\d{3}\.?\d{3}\.?\d{3}-?\d{2}" placeholder="000.000.000-00" title="Informe os 11 dígitos do CPF." required /></label>
             <label>Data de nascimento<input type="date" name="data_nascimento" max={dataHoje()} required /></label>
             <label>Sexo<select name="sexo" defaultValue="" required>
@@ -123,7 +123,7 @@ export default function Pacientes({ verAgendas }) {
               </div> : <p className="ajuda">Nenhuma alergia cadastrada. Você pode cadastrar o paciente sem alergias.</p>}
             </fieldset>
             <div className="acoes-formulario">
-              <button className="primario" disabled={ocupado}>{ocupado ? 'Salvando...' : 'Salvar paciente'}</button>
+              <button type="submit" className="primario" disabled={ocupado}>{ocupado ? 'Salvando...' : 'Salvar paciente'}</button>
               <button type="button" onClick={() => abrirTela({})} disabled={ocupado}>Cancelar</button>
             </div>
           </form>
