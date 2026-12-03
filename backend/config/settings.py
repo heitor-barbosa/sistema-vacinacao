@@ -11,10 +11,16 @@ DEBUG = os.getenv("DJANGO_DEBUG", "False").lower() == "true"
 ALLOWED_HOSTS = os.getenv("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1").split(",")
 
 INSTALLED_APPS = [
+    # Contas dos operadores (quem aplica as vacinas) e seus tokens de acesso à API.
+    "django.contrib.contenttypes",
+    "django.contrib.auth",
     "rest_framework",
+    "rest_framework.authtoken",
     "corsheaders",
     "usuarios",
     "vacinacao",
+    "contas",
+    "bot",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -41,12 +47,22 @@ USE_I18N = True
 USE_TZ = True
 DEFAULT_AUTO_FIELD = "django.db.models.AutoField"
 
+# Contas de acesso: login pelo CPF, com a senha guardada como hash pelo Django.
+AUTH_USER_MODEL = "contas.Conta"
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+]
+
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": [],
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
-    "UNAUTHENTICATED_USER": None,
+    # Toda a API exige o token do operador; sem login, a resposta é 401.
+    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
+# Chave secreta compartilhada com o bot do Telegram. Vazia, os endpoints do bot recusam tudo.
+BOT_API_KEY = os.getenv("BOT_API_KEY", "")
+# Chave secreta do Cloudflare Turnstile ("sou humano") usada no login. Sem ela, o login é recusado.
+TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "")
 CORS_ALLOWED_ORIGINS = os.getenv(
     "CORS_ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
 ).split(",")

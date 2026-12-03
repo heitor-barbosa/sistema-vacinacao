@@ -1,7 +1,9 @@
-# Sistema completo em containers: PostgreSQL, API Django e frontend React servido pelo Nginx.
+# Sistema completo em containers: PostgreSQL, API Django, frontend React servido pelo Nginx
+# e, opcionalmente, o bot do Telegram.
 # Uso: copie .env.example para .env, preencha os valores e execute `docker compose up -d --build`.
-# Para usar as imagens publicadas no GHCR, defina BACKEND_IMAGE e FRONTEND_IMAGE no .env e
-# execute `docker compose pull` seguido de `docker compose up -d --no-build`.
+# O bot só é iniciado com COMPOSE_PROFILES=telegram no .env.
+# Para usar as imagens publicadas no GHCR, defina BACKEND_IMAGE, FRONTEND_IMAGE e BOT_IMAGE no
+# .env e execute `docker compose pull` seguido de `docker compose up -d --no-build`.
 
 services:
   db:
@@ -34,18 +36,41 @@ services:
       DB_HOST: db
       DB_PORT: "5432"
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      BOT_API_KEY: ${BOT_API_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?Defina TURNSTILE_SECRET_KEY no arquivo .env}
     depends_on:
       db:
         condition: service_healthy
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
     image: ${FRONTEND_IMAGE:-sistema-vacinacao-frontend}
     restart: unless-stopped
     environment:
       API_UPSTREAM: http://backend:8000
+      BOT_UPSTREAM: http://telegram-bot:8080
     ports:
       - "${APP_PORT:-8080}:80"
+    depends_on:
+      - backend
+
+  telegram-bot:
+    build: ./telegram-chatbot
+    image: ${BOT_IMAGE:-sistema-vacinacao-telegram-chatbot}
+    profiles: [telegram]
+    restart: unless-stopped
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_MODO: ${TELEGRAM_MODO:-polling}
+      TELEGRAM_WEBHOOK_URL: ${TELEGRAM_WEBHOOK_URL:-}
+      TELEGRAM_WEBHOOK_SECRET: ${TELEGRAM_WEBHOOK_SECRET:-}
+      TELEGRAM_WEBHOOK_PORTA: "8080"
+      # O bot chama a API pela rede interna do compose.
+      API_URL: http://backend:8000/api
+      BOT_API_KEY: ${BOT_API_KEY:-}
     depends_on:
       - backend
 

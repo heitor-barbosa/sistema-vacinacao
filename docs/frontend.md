@@ -8,7 +8,7 @@ A página **Início**, com resumo e calendário, e o menu lateral foram solicita
 
 A tela **Estoque** faz parte do controle de estoque por lotes (épico #9, issue #14). Ela gerencia os lotes e mostra, por vacina, as doses em lotes válidos, as reservadas e as disponíveis, calculadas pela API (#12). As telas Vacinas e Novo agendamento também mostram o estoque disponível. A recusa por falta de estoque aparece no Novo agendamento como mensagem da API, com o formulário aberto. O lote usado na aplicação (#13) aparece na confirmação da baixa e na consulta da agenda.
 
-A aplicação não inclui login nem edição, conforme as decisões do projeto.
+A aplicação não inclui edição, conforme as decisões do projeto. A **tela de login** dos operadores foi pedida pelo responsável em 02/12/2026 (issue #39): sem sessão, só ela aparece e nenhum dado é carregado. O token devolvido pela API fica no `localStorage` do navegador e vai em todas as requisições. O nome do operador e o botão **Sair** ficam no rodapé do menu lateral. Se a API recusar o token, a sessão é encerrada e a tela de login volta. A tela também tem a verificação **"sou humano"** do Cloudflare Turnstile (componente `VerificacaoHumana`): o botão **Entrar** só é liberado depois dela, e uma tentativa recusada recria o widget, porque cada verificação vale para um único login. Sem conexão com a Cloudflare, a tela avisa que não foi possível carregar a verificação.
 
 ## Tecnologias e organização
 
@@ -64,13 +64,14 @@ npm ci
 cp -n .env.example .env
 ```
 
-O arquivo local `.env` contém o endereço da API:
+O arquivo local `.env` contém o endereço da API e a chave pública do widget "sou humano" do login:
 
 ```dotenv
 VITE_API_URL=http://127.0.0.1:8000/api
+VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA
 ```
 
-O endereço acima já é o padrão caso o arquivo não exista. Se a API estiver em outro endereço, altere a variável. `VITE_API_URL` é incluída no build do navegador; credenciais do banco pertencem exclusivamente ao `.env` do backend.
+Os dois valores acima já são o padrão caso o arquivo não exista. A chave é a de teste da Cloudflare, que sempre aprova; na hospedagem, use a Site Key do widget real. Ela é pública e pode ir para o navegador; a chave secreta fica só no backend. Se a API estiver em outro endereço, altere a variável. `VITE_API_URL` é incluída no build do navegador; credenciais do banco pertencem exclusivamente ao `.env` do backend.
 
 No `.env` do backend, `CORS_ALLOWED_ORIGINS` deve permitir a origem usada pelo frontend. O exemplo fornecido já permite:
 
@@ -99,7 +100,7 @@ cd frontend
 npm run dev
 ```
 
-Abra `http://127.0.0.1:5173/`. A porta é fixa para corresponder à configuração de CORS; se estiver ocupada, o comando informa o erro em vez de escolher outra porta silenciosamente.
+Abra `http://127.0.0.1:5173/` e entre com uma conta criada pelo `createsuperuser` ([manual do backend](backend.md#preparação-das-tabelas-e-execução)). A porta é fixa para corresponder à configuração de CORS; se estiver ocupada, o comando informa o erro em vez de escolher outra porta silenciosamente.
 
 ## As telas
 
@@ -142,9 +143,10 @@ O menu lateral divide o sistema em Visão geral (Início), Atendimento (Agendas)
 
 ### Pacientes
 
-- **Novo paciente** abre uma tela própria de cadastro, com todos os campos exigidos, sexo e UF em seletores e alergias em caixas de seleção opcionais.
-- **Consultar** abre uma tela própria com todos os dados cadastrados e os nomes das alergias.
-- **Ver agendamentos** abre a tela Agendas com o filtro `usuario`, sem restringir a data, com a análise do paciente acima da lista.
+- Cadastro com todos os campos exigidos, sexo e UF em seletores e alergias em caixas de seleção opcionais.
+- O CPF é obrigatório no cadastro e pode ser digitado com ou sem pontuação; a tela envia somente os 11 dígitos, e o backend confere os dígitos verificadores e a duplicidade. A listagem e a consulta mostram o CPF formatado, ou "—" para os pacientes cadastrados antes desse campo. O CPF identifica o paciente no bot do Telegram ([contas-e-telegram.md](contas-e-telegram.md)).
+- A consulta apresenta todos os dados cadastrados e os nomes das alergias.
+- **Ver agendamentos** abre a tela Agendas com o filtro `usuario`, sem restringir a data.
 - A exclusão pede confirmação e informa que todas as agendas do paciente também serão removidas.
 
 ### Vacinas
@@ -189,7 +191,7 @@ npm test
 npm run build
 ```
 
-Os 26 testes de frontend usam Vitest e React Testing Library com respostas controladas da API. Eles verificam os cadastros, as telas próprias de cadastro e consulta, os cards de vacina com as doses por lote, o estoque disponível e as reservas acima do estoque, a classificação da validade, a recusa ao excluir lote utilizado, zero ou várias alergias, consulta por paciente e sua análise, criação das doses, estoque no agendamento e recusa por indisponibilidade, baixa com o lote aplicado, filtros, confirmações, exclusão, calendário nas visualizações Dia, Semana, Mês e Ano (inclusive dias passados e retorno pela logo), falhas de conexão e mensagens de validação. Não precisam de banco ou backend em execução e não substituem os testes das regras de negócio do Django.
+Os 27 testes de frontend usam Vitest e React Testing Library com respostas controladas da API. Eles verificam os cadastros, o CPF do paciente, as telas próprias de cadastro e consulta, os cards de vacina com as doses por lote, o estoque disponível e as reservas acima do estoque, a classificação da validade, a recusa ao excluir lote utilizado, zero ou várias alergias, consulta por paciente e sua análise, criação das doses, estoque no agendamento e recusa por indisponibilidade, baixa com o lote aplicado, filtros, confirmações, exclusão, calendário nas visualizações Dia, Semana, Mês e Ano (inclusive dias passados e retorno pela logo), falhas de conexão e mensagens de validação. Não precisam de banco ou backend em execução e não substituem os testes das regras de negócio do Django.
 
 O build gera os arquivos em `frontend/dist/`, ignorados pelo Git. Para inspecionar o build localmente:
 

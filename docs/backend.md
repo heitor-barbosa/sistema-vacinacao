@@ -4,7 +4,7 @@
 
 API dos itens 1 a 6 do [enunciado](instrucoes-projeto.md). O frontend React está descrito no [manual do frontend](frontend.md). Do estoque de vacinas, candidato à funcionalidade adicional do Item 7 e [especificado](estoque-e-regras-agendamento.md), já estão disponíveis o cadastro de lotes, a reserva de estoque no agendamento e o consumo do lote na baixa Realizado.
 
-Há dois apps de domínio: `usuarios` (pacientes e alergias) e `vacinacao` (vacinas, lotes e agendas). Os usuários são pacientes, sem contas de acesso ou autenticação nesta etapa. Não há Django Admin.
+Há três apps de domínio: `usuarios` (pacientes e alergias), `vacinacao` (vacinas e agendas) e `contas` (contas de acesso). O app `bot` não tem tabelas: reúne os endpoints usados pelo chatbot do Telegram. Os "usuários" do MER são os pacientes. As contas de acesso, com os perfis Paciente, Gestor e Administrador, foram acrescentadas para o chatbot do Telegram, conforme [contas-e-telegram.md](contas-e-telegram.md). Nesta fase, somente os endpoints de contas e do bot exigem autenticação; os demais continuam abertos, como usados pelo frontend. Não há Django Admin.
 
 Os endpoints permitem inclusão, exclusão e consulta, conforme o CRUD obrigatório do enunciado. PUT e PATCH não estão habilitados; alteração é opcional no trabalho. A baixa é feita por um endpoint específico.
 
@@ -12,7 +12,7 @@ Os endpoints permitem inclusão, exclusão e consulta, conforme o CRUD obrigató
 
 As views usam as classes genéricas do DRF: `ListCreateAPIView` para listagem e inclusão, `RetrieveDestroyAPIView` para consulta e exclusão, `ListAPIView` para as agendas do dia e `GenericAPIView` para a baixa. As duas listagens reutilizam a função `get_agendas_queryset` no próprio `vacinacao/views.py`, que valida os filtros, aplica cada filtro em uma etapa e define a ordenação por situação. A view do dia acrescenta o filtro pela data atual.
 
-Cada endpoint é declarado com `path()` nos arquivos `usuarios/urls.py` e `vacinacao/urls.py`, incluídos sob o prefixo `/api/` em `config/urls.py`. Não são utilizados ViewSets nem routers. A geração das doses e a baixa continuam em `vacinacao/services.py`.
+Cada endpoint é declarado com `path()` nos arquivos `usuarios/urls.py`, `vacinacao/urls.py`, `contas/urls.py` e `bot/urls.py`, incluídos sob o prefixo `/api/` em `config/urls.py`. Não são utilizados ViewSets nem routers. A geração das doses, a baixa e o cancelamento do esquema pelo bot ficam em `vacinacao/services.py`.
 
 ## Pré-requisitos
 
@@ -57,6 +57,7 @@ Copie a chave gerada para `DJANGO_SECRET_KEY` no `.env`. Se já houver um `.env`
 | `DB_HOST` | Endereço do servidor PostgreSQL, por exemplo `localhost`. |
 | `DB_PORT` | Porta do PostgreSQL, normalmente `5432`. |
 | `CORS_ALLOWED_ORIGINS` | Origens do frontend separadas por vírgula, com protocolo e porta, sem barra final. |
+| `BOT_API_KEY` | Chave secreta compartilhada com o bot do Telegram. Vazia, os endpoints `/api/bot/` recusam todas as requisições. |
 
 O exemplo de CORS permite `http://localhost:5173` e `http://127.0.0.1:5173`; ajuste para a porta usada pelo React. Isso não define a ferramenta de build do frontend.
 
@@ -71,8 +72,18 @@ Depois de criar o banco manualmente e preencher o `.env`, execute em `backend/`,
 ```bash
 python manage.py check
 python manage.py migrate
+python manage.py createsuperuser
 python manage.py runserver
 ```
+
+Para criar o primeiro Administrador, que cadastra os gestores, execute uma vez:
+
+```bash
+python manage.py createsuperuser
+```
+
+O comando pede o CPF (somente os 11 dígitos), o nome e a senha, com no mínimo oito caracteres.
+`createsuperuser` cria uma conta de operador; repita o comando para cada pessoa que vai usar o sistema. Não há cadastro de operadores pela tela.
 
 `migrate` cria as tabelas no banco existente; não cria o banco PostgreSQL. As migrations iniciais já estão versionadas. Durante a implementação desta etapa, nenhum banco PostgreSQL foi criado e nenhuma migration foi aplicada nele.
 
@@ -83,20 +94,43 @@ A API estará disponível em `http://127.0.0.1:8000/api/`. Esse prefixo não pos
 Em `backend/`, execute:
 
 ```bash
-python manage.py test usuarios vacinacao --settings=config.test_settings
+python manage.py test config usuarios vacinacao contas bot --settings=config.test_settings
 python manage.py makemigrations --check --dry-run --settings=config.test_settings
 python -m pip check
 ```
 
 Os testes usam exclusivamente SQLite em memória. O Django aplica as migrations nesse banco temporário e o descarta ao terminar. Esses comandos não conectam ao PostgreSQL do `.env` nem criam bancos nele. Não use `config.test_settings` para executar a aplicação real.
 
-A suíte cobre cadastros, alergias dos pacientes, geração das doses em todas as periodicidades, fins de mês, anos bissextos, rollback em falha, filtros, ordenação do dia, baixa e exclusões em cascata. Para os lotes, cobre cadastro, ordenação, filtro, restrições de quantidade e de número único, classificação da validade e a recusa de exclusão de lote utilizado. Para a reserva no agendamento, cobre a reserva de todas as doses sem alterar os lotes, a recusa sem agendas parciais, a validade na data da primeira dose, a liberação da reserva ao cancelar ou excluir e os campos de estoque das vacinas. Para o consumo na baixa, cobre a escolha do lote válido que vence primeiro, ignorando vencidos e zerados, a recusa sem lote válido, a baixa Cancelado sem alterar os lotes, a recusa de nova baixa sem novo desconto, a exclusão de agenda realizada sem devolver a dose e o lote nas consultas de agenda. Para o não comparecimento, cobre o cancelamento após 30 minutos e em dias anteriores, a manutenção dentro da tolerância, a liberação da reserva, a recusa da baixa posterior e a preservação das agendas realizadas.
+A suíte cobre o login dos operadores (acesso recusado sem token, login, senha incorreta, verificação humana recusada e logout) e a conferência com a Cloudflare (aprovada, negada, sem resposta, sem token e sem chave), cadastros, CPF dos pacientes, contas de acesso (hash da senha, login por token e cadastro de gestores), endpoints do bot (chave, vínculo do chat, permissões por perfil, recusa de data e horário passados e cancelamento do esquema), alergias dos pacientes, geração das doses em todas as periodicidades, fins de mês, anos bissextos, rollback em falha, filtros, ordenação do dia, baixa e exclusões em cascata. Para os lotes, cobre cadastro, ordenação, filtro, restrições de quantidade e de número único, classificação da validade e a recusa de exclusão de lote utilizado. Para a reserva no agendamento, cobre a reserva de todas as doses sem alterar os lotes, a recusa sem agendas parciais, a validade na data da primeira dose, a liberação da reserva ao cancelar ou excluir e os campos de estoque das vacinas. Para o consumo na baixa, cobre a escolha do lote válido que vence primeiro, ignorando vencidos e zerados, a recusa sem lote válido, a baixa Cancelado sem alterar os lotes, a recusa de nova baixa sem novo desconto, a exclusão de agenda realizada sem devolver a dose e o lote nas consultas de agenda. Para o não comparecimento, cobre o cancelamento após 30 minutos e em dias anteriores, a manutenção dentro da tolerância, a liberação da reserva, a recusa da baixa posterior e a preservação das agendas realizadas.
 
-O pipeline de CI executa, além desses comandos, a mesma suíte em um PostgreSQL real (`python manage.py test usuarios vacinacao`, sem `--settings`). O teste de agendamentos simultâneos só roda nessa execução, porque o SQLite não tem bloqueio de linhas; no SQLite ele aparece como ignorado (`skipped`). Em 17/11/2026, ela foi executada com sucesso em PostgreSQL 16 dentro do container da API.
+O pipeline de CI executa, além desses comandos, a mesma suíte em um PostgreSQL real (`python manage.py test config usuarios vacinacao`, sem `--settings`). O teste de agendamentos simultâneos só roda nessa execução, porque o SQLite não tem bloqueio de linhas; no SQLite ele aparece como ignorado (`skipped`). Em 17/11/2026, ela foi executada com sucesso em PostgreSQL 16 dentro do container da API.
 
 ## Implantação
 
 Na implantação, a API é executada pelo Gunicorn dentro de um container Docker, que aplica as migrations ao iniciar. A imagem é definida em `backend/Dockerfile`. Variáveis, `docker-compose.yml` e o passo a passo do deploy estão no [guia de implantação](implantacao.md). O `runserver` continua sendo usado apenas no desenvolvimento.
+
+## Login dos operadores
+
+Decisão do responsável em 02/12/2026, fora do enunciado original (issue #39). Somente os **operadores**, que aplicam as vacinas, acessam a plataforma. Os pacientes, que no enunciado ficam na tabela Usuários, continuam sendo apenas dados controlados pelos operadores.
+
+As contas usam os usuários do próprio Django (`django.contrib.auth`) e os tokens do DRF (`rest_framework.authtoken`). Todos os endpoints exigem o cabeçalho `Authorization: Token {token}`; sem ele, ou com um token apagado, a resposta é 401.
+
+| Método | Endpoint | Operação |
+| --- | --- | --- |
+| POST | `/api/login/` | Recebe `username`, `password` e `captcha` (token do widget "sou humano") e devolve `{"token": "...", "usuario": "..."}`. Verificação humana ou credenciais inválidas retornam 400. |
+| POST | `/api/logout/` | Apaga o token do operador e retorna 204. A sessão deixa de valer em qualquer navegador. |
+
+O token não expira sozinho; ele vale até o operador sair. As views ficam em `config/views.py` e os testes em `config/tests.py`.
+
+### Verificação "sou humano" (Cloudflare Turnstile)
+
+Também a pedido do responsável em 02/12/2026, o login tem uma verificação "sou humano" do **Cloudflare Turnstile**, gratuito. Antes de conferir usuário e senha, a API envia o token do widget e a chave secreta para o serviço de verificação da Cloudflare (`siteverify`). Se a Cloudflare não confirmar, não responder ou a chave secreta não estiver configurada, o login é recusado com 400:
+
+```json
+{"detail": "Não foi possível confirmar que você é humano. Refaça a verificação."}
+```
+
+A chave secreta fica em `TURNSTILE_SECRET_KEY`, no `.env`. O `.env.example` traz a **chave de teste** da Cloudflare, que sempre aprova, para o desenvolvimento e o CI funcionarem sem conta. Na hospedagem, use a chave real do widget criado no painel da Cloudflare (**Turnstile → Add widget**, modo *Managed*, com o domínio do sistema). A chave secreta nunca deve ser versionada. A consulta usa a biblioteca padrão do Python, sem dependência nova; os testes simulam a resposta da Cloudflare e não acessam a rede.
 
 ## Endpoints
 
@@ -116,8 +150,17 @@ Todas as rotas terminam com `/`. Não há paginação: as listagens retornam tod
 | GET / DELETE | `/api/agendas/{id}/` | Consultar / excluir apenas a agenda indicada. |
 | GET | `/api/agendas/hoje/` | Listar agendas da data atual. |
 | POST | `/api/agendas/{id}/baixa/` | Marcar como realizada ou cancelada. |
+| POST | `/api/contas/login/` | Entrar como Gestor ou Administrador e obter o token. |
+| POST | `/api/contas/gestores/` | Cadastrar uma conta Gestor (somente Administrador). |
+| POST | `/api/bot/cadastro/` | Bot: criar a conta do paciente e vinculá-la ao chat. |
+| POST | `/api/bot/entrar/` | Bot: entrar com CPF e senha e vincular a conta ao chat. |
+| POST | `/api/bot/sair/` | Bot: desfazer o vínculo do chat. |
+| GET | `/api/bot/conta/` | Bot: CPF, nome e perfil da conta vinculada. |
+| GET | `/api/bot/vacinas/` | Bot: listar vacinas. |
+| GET / POST | `/api/bot/agendas/` | Bot: listar / gerar os agendamentos do paciente. |
+| POST | `/api/bot/agendas/{id}/cancelar/` | Bot: cancelar as doses Agendado do esquema. |
 
-Consultas retornam HTTP 200, inclusões 201 e exclusões 204 sem corpo. Dados inválidos retornam 400 com os erros; IDs inexistentes retornam 404. Métodos não habilitados retornam 405. Um agendamento sem estoque disponível retorna 409.
+Todos exigem login (seção anterior). Consultas retornam HTTP 200, inclusões 201 e exclusões 204 sem corpo. Dados inválidos retornam 400 com os erros; IDs inexistentes retornam 404. Métodos não habilitados retornam 405. Um agendamento sem estoque disponível retorna 409.
 
 ### Alergias
 
@@ -136,6 +179,7 @@ POST `/api/usuarios/`:
 ```json
 {
   "nome": "Maria Silva",
+  "cpf": "52998224725",
   "data_nascimento": "2000-05-20",
   "sexo": "F",
   "logradouro": "Rua A",
@@ -147,7 +191,7 @@ POST `/api/usuarios/`:
 }
 ```
 
-Os IDs de alergias devem existir. `alergias` pode ser omitido ou ser `[]`. Os demais campos do exemplo são obrigatórios. `sexo` aceita `M` ou `F`; `uf` aceita uma das 27 siglas oficiais. A data de nascimento não pode ser futura. `numero` é numérico, sem casas decimais, limitado a dez dígitos.
+`cpf` é obrigatório nos novos cadastros, com os 11 dígitos sem pontuação, dígitos verificadores válidos e sem repetir o de outro paciente. Os pacientes cadastrados antes desse campo ficam com `cpf` nulo. Os IDs de alergias devem existir. `alergias` pode ser omitido ou ser `[]`. Os demais campos do exemplo são obrigatórios. `sexo` aceita `M` ou `F`; `uf` aceita uma das 27 siglas oficiais. A data de nascimento não pode ser futura. `numero` é numérico, sem casas decimais, limitado a dez dígitos.
 
 O frontend deverá oferecer combobox ou rádio para sexo e combobox para UF, conforme o enunciado. As opções de UF são: AC, AL, AP, AM, BA, CE, DF, ES, GO, MA, MT, MS, MG, PA, PB, PR, PE, PI, RJ, RN, RS, RO, RR, SC, SP, SE e TO.
 
@@ -346,6 +390,58 @@ Somente agendas com situação `Agendado` recebem baixa. Uma nova baixa em agend
 
 A agenda e os lotes ficam bloqueados (`select_for_update`) até o fim da transação, para que baixas simultâneas não descontem a mesma dose. A baixa `Cancelado` não altera os lotes e libera a reserva. Excluir uma agenda realizada não devolve a unidade ao lote, pois a vacina já foi aplicada (RN07).
 
+### Contas de acesso
+
+POST `/api/contas/login/`:
+
+```json
+{"cpf": "52998224725", "senha": "senha-do-administrador"}
+```
+
+Somente contas Gestor e Administrador entram por esse endpoint; os pacientes usarão o bot do Telegram. A resposta contém `token`, `nome` e `perfil`. CPF ou senha inválidos retornam 400.
+
+POST `/api/contas/gestores/`, com o cabeçalho `Authorization: Token <token do Administrador>`:
+
+```json
+{"cpf": "11144477735", "nome": "Gestor de exemplo", "senha": "senha-do-gestor"}
+```
+
+Cria uma conta com perfil Gestor. O CPF precisa ser válido e não pertencer a outra conta, e a senha precisa ter ao menos oito caracteres. A senha nunca é devolvida e é guardada apenas como hash. Sem token, a resposta é 401; com token de uma conta que não é Administrador, 403.
+
+### Endpoints do bot
+
+Usados somente pelo chatbot do Telegram, conforme [contas-e-telegram.md](contas-e-telegram.md). Toda requisição envia dois cabeçalhos:
+
+- `X-Bot-Key`: a mesma chave configurada em `BOT_API_KEY`. Chave ausente ou errada retorna 401.
+- `X-Telegram-Chat-Id`: o número do chat. O backend identifica a conta vinculada a esse chat.
+
+Um chat sem conta vinculada só pode usar `cadastro/` e `entrar/`; os demais endpoints retornam 403.
+
+POST `/api/bot/cadastro/` cria a conta Paciente de quem já está cadastrado como paciente:
+
+```json
+{"cpf": "52998224725", "data_nascimento": "2000-05-20", "senha": "senha-do-paciente"}
+```
+
+O CPF e a data de nascimento precisam corresponder ao mesmo paciente, o CPF não pode ter conta e a senha precisa ter ao menos oito caracteres. A resposta (201) traz `cpf`, `nome` e `perfil`, e o chat fica vinculado à conta.
+
+POST `/api/bot/entrar/` recebe `cpf` e `senha` de qualquer conta e vincula o chat. Cada chat fica vinculado a uma só conta, e cada conta a um só chat: entrar desfaz os vínculos anteriores.
+
+O paciente acessa somente as próprias agendas. O Gestor e o Administrador acessam as de qualquer paciente, informando o CPF dele: em `?cpf=` no GET e no campo `cpf` no POST. Sem CPF, retorna 400; CPF sem paciente, 404.
+
+GET `/api/bot/agendas/` aceita também `?situacao=Agendado`, `Realizado` ou `Cancelado` e usa a mesma ordenação da listagem de agendas.
+
+POST `/api/bot/agendas/` gera as doses como `POST /api/agendas/`, mas recusa data anterior a hoje e, para hoje, horário anterior ao atual (RC12):
+
+```json
+{"vacina": 1, "data": "2026-12-10", "hora": "09:00", "observacoes": "", "cpf": "11144477735"}
+```
+
+`cpf` é usado apenas por gestores. `observacoes` é opcional. Como no `POST /api/agendas/`, o agendamento reserva uma dose por agenda e é recusado com HTTP 409, sem criar nenhuma agenda, quando o estoque disponível na data da primeira dose não cobre todas as doses (RN05).
+
+GET `/api/bot/vacinas/` usa o mesmo serializer de `/api/vacinas/` e traz `estoque_lotes`, `doses_reservadas` e `estoque_disponivel`, calculados para a data atual. O bot usa `estoque_disponivel` para marcar como indisponíveis as vacinas sem estoque para todas as doses.
+
+POST `/api/bot/agendas/{id}/cancelar/`, sem corpo, exige uma agenda Agendado e cancela, com a data do dia, todas as agendas Agendado do mesmo paciente e da mesma vacina, liberando suas reservas (RN07). As doses Realizado e Cancelado não mudam. A resposta lista as agendas canceladas. O paciente que tentar cancelar a agenda de outro recebe 404.
 **Não comparecimento** ([especificação](estoque-e-regras-agendamento.md), RN21 e D25, decisão do responsável em 02/12/2026): uma agenda `Agendado` cujo horário passou há 30 minutos ou mais é marcada como `Cancelado`, com `data_situacao` igual à data do agendamento, e a reserva volta ao estoque disponível. A função `cancelar_agendas_sem_comparecimento`, em `vacinacao/services.py`, é chamada antes das consultas de agendas e vacinas, do agendamento e da baixa. Por isso, a baixa depois da tolerância retorna 400 com a mensagem acima. As demais doses do esquema não são alteradas.
 
 ## Decisões sobre o modelo
