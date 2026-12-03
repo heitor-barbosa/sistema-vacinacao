@@ -23,7 +23,7 @@ Um erro aqui afeta o agendamento, o estoque, a lista do dia e a consulta do paci
 
 1. Ler cada função de baixo para cima, descrevendo em uma frase o que cada bloco faz.
 2. Juntar as frases em uma especificação da função inteira ("o que o código realmente faz").
-3. Comparar essa especificação com a regra documentada no enunciado e em [estoque-e-regras-agendamento.md](estoque-e-regras-agendamento.md).
+3. Comparar essa especificação com a regra documentada no enunciado e em [estoque-e-regras-agendamento.md](../../estoque-e-regras-agendamento.md).
 4. Passar o checklist da seção 4 em cada função.
 
 **Justificativa:** a abstração passo a passo serve para conferir se a implementação corresponde à especificação, que é exatamente o risco de um arquivo de regras de negócio. O checklist acrescenta os critérios de manutenibilidade que a abstração sozinha não cobre, como acoplamento, desempenho e testes.

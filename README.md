@@ -16,8 +16,9 @@ Projeto acadêmico desenvolvido para as disciplinas de Software para Persistênc
 - [Contas de acesso e chatbot do Telegram (especificação)](docs/contas-e-telegram.md)
 - [Chatbot do Telegram: instalação e uso](docs/telegram-chatbot.md)
 - [Implantação e CI/CD](docs/implantacao.md)
+- [Repositório e versão inicial](docs/evidencias/1/repositorio-e-versao-inicial.md)
+- [Leitura de código e dívida técnica](docs/evidencias/2/leitura-codigo-divida-tecnica.md)
 - [Análise estática com SonarQube Cloud](docs/analise-estatica.md)
-- [Leitura de código e dívida técnica](docs/leitura-codigo-divida-tecnica.md)
 - [Orientações para agentes](AGENTS.md)
 
 ## Tecnologias escolhidas
