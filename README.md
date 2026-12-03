@@ -21,6 +21,7 @@ Projeto acadêmico desenvolvido para as disciplinas de Software para Persistênc
 - [Análise estática com SonarQube Cloud](docs/evidencias/3/analise-estatica.md)
 - [Pipeline de CI/CD: evidências e justificativa](docs/evidencias/4/pipeline-ci-cd.md)
 - [Refatorações em pull requests](docs/evidencias/5/refatoracoes-em-prs.md)
+- [Execução da CI/CD nas pull requests](docs/evidencias/6/execucao-ci-cd-nas-prs.md)
 - [Orientações para agentes](AGENTS.md)
 
 ## Tecnologias escolhidas
