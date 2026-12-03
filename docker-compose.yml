@@ -2,6 +2,7 @@
 # e, opcionalmente, o bot do Telegram.
 # Uso: copie .env.example para .env, preencha os valores e execute `docker compose up -d --build`.
 # O bot só é iniciado com COMPOSE_PROFILES=telegram no .env.
+# Prometheus e Grafana só são iniciados com `docker compose --profile monitoramento up -d --build`.
 # Para usar as imagens publicadas no GHCR, defina BACKEND_IMAGE, FRONTEND_IMAGE e BOT_IMAGE no
 # .env e execute `docker compose pull` seguido de `docker compose up -d --no-build`.
 
@@ -74,5 +75,32 @@ services:
     depends_on:
       - backend
 
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    profiles: [monitoramento]
+    restart: unless-stopped
+    volumes:
+      - ./monitoramento/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - dados-prometheus:/prometheus
+    # Prometheus e Grafana só ficam acessíveis no próprio computador.
+    ports:
+      - "127.0.0.1:9090:9090"
+    depends_on:
+      - backend
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    profiles: [monitoramento]
+    restart: unless-stopped
+    volumes:
+      - ./monitoramento/grafana/datasource.yml:/etc/grafana/provisioning/datasources/datasource.yml:ro
+      - ./monitoramento/grafana/dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml:ro
+      - ./monitoramento/grafana/latencia-api.json:/etc/grafana/dashboards/latencia-api.json:ro
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - prometheus
+
 volumes:
   dados-postgres:
+  dados-prometheus:

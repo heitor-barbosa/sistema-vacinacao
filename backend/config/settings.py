@@ -23,6 +23,8 @@ INSTALLED_APPS = [
     "bot",
 ]
 MIDDLEWARE = [
+    # Primeiro da lista para medir o tempo total da requisição.
+    "config.metricas.LatenciaMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
