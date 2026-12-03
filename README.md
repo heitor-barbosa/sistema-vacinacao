@@ -96,7 +96,8 @@ Os itens 1 a 6 do enunciado estão implementados. Para o Item 7, a funcionalidad
 Por decisão do responsável, o projeto também recebeu recursos que não estão no enunciado:
 
 - **24/11/2026:** contas de acesso, CPF do paciente e bot do Telegram.
-- **02/12/2026:** login na plataforma, destinado aos operadores que aplicam as vacinas.
+- **02/12/2026:** login na plataforma, para os operadores que aplicam as vacinas.
+- **03/12/2026:** acesso do paciente, que vê somente os próprios agendamentos e as vacinas tomadas.
 
 As demais funcionalidades listadas no [planejamento](docs/planejamento.md) são apenas referência e dependem de nova decisão.
 

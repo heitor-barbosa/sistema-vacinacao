@@ -7,6 +7,7 @@ from .views import (
     AgendaListCreateAPIView,
     LoteDetailAPIView,
     LoteListCreateAPIView,
+    MinhasAgendasAPIView,
     VacinaDetailAPIView,
     VacinaListCreateAPIView,
 )
@@ -18,6 +19,7 @@ urlpatterns = [
     path("lotes/<int:pk>/", LoteDetailAPIView.as_view(), name="lote-detail"),
     path("agendas/", AgendaListCreateAPIView.as_view(), name="agenda-list"),
     path("agendas/hoje/", AgendaHojeAPIView.as_view(), name="agenda-hoje"),
+    path("agendas/minhas/", MinhasAgendasAPIView.as_view(), name="agenda-minhas"),
     path("agendas/<int:pk>/", AgendaDetailAPIView.as_view(), name="agenda-detail"),
     path("agendas/<int:pk>/baixa/", AgendaBaixaAPIView.as_view(), name="agenda-baixa"),
 ]

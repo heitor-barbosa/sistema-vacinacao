@@ -7,6 +7,7 @@ from rest_framework import generics, status
 from rest_framework.authtoken.models import Token
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
 URL_VERIFICACAO_TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
@@ -36,13 +37,16 @@ class LoginAPIView(ObtainAuthToken):
 
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        operador = serializer.validated_data["user"]
-        token, _ = Token.objects.get_or_create(user=operador)
-        return Response({"token": token.key, "usuario": operador.get_username()})
+        conta = serializer.validated_data["user"]
+        token, _ = Token.objects.get_or_create(user=conta)
+        return Response({"token": token.key, "usuario": conta.get_username(), "perfil": conta.perfil})
 
 
 class LogoutAPIView(generics.GenericAPIView):
     # Apaga o token: a sessão deixa de valer mesmo que o navegador ainda o tenha guardado.
+    # Vale também para os pacientes, que a permissão padrão recusa.
+    permission_classes = [IsAuthenticated]
+
     def post(self, request, *args, **kwargs):
         Token.objects.filter(user=request.user).delete()
         return Response(status=status.HTTP_204_NO_CONTENT)

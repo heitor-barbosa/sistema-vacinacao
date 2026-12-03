@@ -8,7 +8,7 @@ A página **Início**, com resumo e calendário, e o menu lateral foram solicita
 
 A tela **Estoque** faz parte do controle de estoque por lotes (épico #9, issue #14). Ela gerencia os lotes e mostra, por vacina, as doses em lotes válidos, as reservadas e as disponíveis, calculadas pela API (#12). As telas Vacinas e Novo agendamento também mostram o estoque disponível. A recusa por falta de estoque aparece no Novo agendamento como mensagem da API, com o formulário aberto. O lote usado na aplicação (#13) aparece na confirmação da baixa e na consulta da agenda.
 
-A aplicação não inclui edição, conforme as decisões do projeto. A **tela de login** dos operadores foi pedida pelo responsável em 02/12/2026 (issue #39): sem sessão, só ela aparece e nenhum dado é carregado. O token devolvido pela API fica no `localStorage` do navegador e vai em todas as requisições. O nome do operador e o botão **Sair** ficam no rodapé do menu lateral. Se a API recusar o token, a sessão é encerrada e a tela de login volta. A tela também tem a verificação **"sou humano"** do Cloudflare Turnstile (componente `VerificacaoHumana`): o botão **Entrar** só é liberado depois dela, e uma tentativa recusada recria o widget, porque cada verificação vale para um único login. Sem conexão com a Cloudflare, a tela avisa que não foi possível carregar a verificação.
+A aplicação não inclui edição, conforme as decisões do projeto. Ao entrar, o **paciente** vê uma única tela, com os próprios agendamentos e as vacinas tomadas (decisão do responsável em 03/12/2026). A **tela de login** dos operadores foi pedida pelo responsável em 02/12/2026 (issue #39): sem sessão, só ela aparece e nenhum dado é carregado. O token devolvido pela API fica no `localStorage` do navegador e vai em todas as requisições. O nome do operador e o botão **Sair** ficam no rodapé do menu lateral. Se a API recusar o token, a sessão é encerrada e a tela de login volta. A tela também tem a verificação **"sou humano"** do Cloudflare Turnstile (componente `VerificacaoHumana`): o botão **Entrar** só é liberado depois dela, e uma tentativa recusada recria o widget, porque cada verificação vale para um único login. Sem conexão com a Cloudflare, a tela avisa que não foi possível carregar a verificação.
 
 ## Tecnologias e organização
 
@@ -39,6 +39,8 @@ frontend/
     │   ├── Detalhes.jsx
     │   └── Mensagens.jsx
     └── pages/
+        ├── Login.jsx
+        ├── AreaPaciente.jsx
         ├── Inicio.jsx
         ├── Agendas.jsx
         ├── Pacientes.jsx
