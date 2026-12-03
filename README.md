@@ -16,12 +16,15 @@ Projeto acadêmico desenvolvido para as disciplinas de Software para Persistênc
 - [Contas de acesso e chatbot do Telegram (especificação)](docs/contas-e-telegram.md)
 - [Chatbot do Telegram: instalação e uso](docs/telegram-chatbot.md)
 - [Implantação e CI/CD](docs/implantacao.md)
+- [Enunciado de Implantação e Entrega de Software (PDF)](docs/evidencias/enunciado-implantacao-e-entrega.pdf)
 - [Repositório e versão inicial](docs/evidencias/1/repositorio-e-versao-inicial.md)
 - [Leitura de código e dívida técnica](docs/evidencias/2/leitura-codigo-divida-tecnica.md)
 - [Análise estática com SonarQube Cloud](docs/evidencias/3/analise-estatica.md)
 - [Pipeline de CI/CD: evidências e justificativa](docs/evidencias/4/pipeline-ci-cd.md)
 - [Refatorações em pull requests](docs/evidencias/5/refatoracoes-em-prs.md)
 - [Execução da CI/CD nas pull requests](docs/evidencias/6/execucao-ci-cd-nas-prs.md)
+- [Comparação da análise estática após as refatorações](docs/evidencias/7/comparacao-analise-estatica.md)
+- [Tag da versão final](docs/evidencias/8/tag-versao-final.md)
 - [Orientações para agentes](AGENTS.md)
 
 ## Tecnologias escolhidas

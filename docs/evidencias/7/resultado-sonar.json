@@ -1,0 +1,333 @@
+{
+  "historico": {
+    "paging": {
+      "pageIndex": 1,
+      "pageSize": 1,
+      "total": 4
+    },
+    "analyses": [
+      {
+        "key": "0e6d6659-bf1f-4366-947d-a6979e1424fe",
+        "date": "2026-12-03T04:23:17+0000",
+        "events": [
+          {
+            "key": "AaI6JfRyDzT2-vmpzMF0",
+            "category": "VERSION",
+            "name": "not provided"
+          }
+        ],
+        "projectVersion": "not provided",
+        "manualNewCodePeriodBaseline": false,
+        "revision": "a752bda5d958268341b03e61c31c219c0226e96b"
+      }
+    ]
+  },
+  "metricas": {
+    "component": {
+      "id": "AaIuntHKU7Ey7OPRHYb7",
+      "key": "heitor-barbosa_sistema-vacinacao",
+      "name": "sistema-vacinacao",
+      "qualifier": "TRK",
+      "measures": [
+        {
+          "metric": "coverage",
+          "value": "91.4",
+          "bestValue": false
+        },
+        {
+          "metric": "duplicated_lines_density",
+          "value": "1.1",
+          "bestValue": false
+        },
+        {
+          "metric": "code_smells",
+          "value": "0",
+          "bestValue": true
+        },
+        {
+          "metric": "new_coverage",
+          "periods": [
+            {
+              "index": 1,
+              "value": "89.82229402261713",
+              "bestValue": false
+            }
+          ]
+        },
+        {
+          "metric": "sqale_debt_ratio",
+          "value": "0.0",
+          "bestValue": true
+        },
+        {
+          "metric": "security_hotspots",
+          "value": "0",
+          "bestValue": true
+        },
+        {
+          "metric": "sqale_index",
+          "value": "0",
+          "bestValue": true
+        },
+        {
+          "metric": "sqale_rating",
+          "value": "1.0",
+          "bestValue": true
+        },
+        {
+          "metric": "bugs",
+          "value": "0",
+          "bestValue": true
+        },
+        {
+          "metric": "lines_to_cover",
+          "value": "1544"
+        },
+        {
+          "metric": "uncovered_lines",
+          "value": "113",
+          "bestValue": false
+        },
+        {
+          "metric": "branch_coverage",
+          "value": "87.6",
+          "bestValue": false
+        },
+        {
+          "metric": "ncloc",
+          "value": "2987"
+        },
+        {
+          "metric": "vulnerabilities",
+          "value": "2",
+          "bestValue": false
+        },
+        {
+          "metric": "line_coverage",
+          "value": "92.7",
+          "bestValue": false
+        }
+      ]
+    }
+  },
+  "qualityGate": {
+    "projectStatus": {
+      "status": "ERROR",
+      "conditions": [
+        {
+          "status": "OK",
+          "metricKey": "new_reliability_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "ERROR",
+          "metricKey": "new_security_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "2"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_maintainability_rating",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "1",
+          "actualValue": "1"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_coverage",
+          "comparator": "LT",
+          "periodIndex": 1,
+          "errorThreshold": "80",
+          "actualValue": "89.8"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_duplicated_lines_density",
+          "comparator": "GT",
+          "periodIndex": 1,
+          "errorThreshold": "3",
+          "actualValue": "0.0"
+        },
+        {
+          "status": "OK",
+          "metricKey": "new_security_hotspots_reviewed",
+          "comparator": "LT",
+          "periodIndex": 1,
+          "errorThreshold": "100",
+          "actualValue": "100.0"
+        }
+      ],
+      "periods": [
+        {
+          "index": 1,
+          "mode": "previous_version",
+          "date": "2026-11-30T22:41:37+0000"
+        }
+      ],
+      "ignoredConditions": false
+    }
+  },
+  "achadosAbertos": {
+    "total": 2,
+    "p": 1,
+    "ps": 100,
+    "paging": {
+      "pageIndex": 1,
+      "pageSize": 100,
+      "total": 2
+    },
+    "effortTotal": 80,
+    "debtTotal": 80,
+    "issues": [
+      {
+        "key": "AaI5uo3HekVhGuVbmH6C",
+        "rule": "jssecurity:S8475",
+        "severity": "MINOR",
+        "component": "heitor-barbosa_sistema-vacinacao:frontend/src/api.js",
+        "project": "heitor-barbosa_sistema-vacinacao",
+        "line": 35,
+        "hash": "39de2ef4994a7bc9ee08a6f159fe29ef",
+        "textRange": {
+          "startLine": 35,
+          "endLine": 35,
+          "startOffset": 15,
+          "endOffset": 22
+        },
+        "flows": [
+          {
+            "locations": [
+              {
+                "component": "heitor-barbosa_sistema-vacinacao:frontend/src/api.js",
+                "textRange": {
+                  "startLine": 35,
+                  "endLine": 35,
+                  "startOffset": 15,
+                  "endOffset": 22
+                },
+                "msg": "Sink: this invocation is not safe; a malicious value can be used as argument"
+              },
+              {
+                "component": "heitor-barbosa_sistema-vacinacao:frontend/src/api.js",
+                "textRange": {
+                  "startLine": 73,
+                  "endLine": 73,
+                  "startOffset": 34,
+                  "endOffset": 38
+                },
+                "msg": "Source: when this remote server gets compromised, this response will contain malicious data"
+              }
+            ]
+          }
+        ],
+        "status": "OPEN",
+        "message": "Browser Storage Poisoning via unsanitized user input",
+        "effort": "20min",
+        "debt": "20min",
+        "tags": [
+          "cwe"
+        ],
+        "creationDate": "2026-12-02T15:50:54+0000",
+        "updateDate": "2026-12-02T22:26:55+0000",
+        "type": "VULNERABILITY",
+        "organization": "heitor-barbosa",
+        "cleanCodeAttribute": "TRUSTWORTHY",
+        "cleanCodeAttributeCategory": "RESPONSIBLE",
+        "impacts": [
+          {
+            "softwareQuality": "SECURITY",
+            "severity": "HIGH"
+          }
+        ],
+        "issueStatus": "OPEN",
+        "projectName": "sistema-vacinacao",
+        "internalTags": [],
+        "lastChangeAnalysisUuid": "0e6d6659-bf1f-4366-947d-a6979e1424fe",
+        "lastChangeSource": "ANALYSIS",
+        "producer": "SCANNER"
+      },
+      {
+        "key": "AaIun9ZCWZT8KVcmpwc4",
+        "rule": "docker:S8544",
+        "severity": "MAJOR",
+        "component": "heitor-barbosa_sistema-vacinacao:backend/Dockerfile",
+        "project": "heitor-barbosa_sistema-vacinacao",
+        "line": 11,
+        "hash": "aae2c3e9bef6cdf165ee4166a84efcba",
+        "textRange": {
+          "startLine": 11,
+          "endLine": 11,
+          "startOffset": 4,
+          "endOffset": 65
+        },
+        "flows": [],
+        "status": "OPEN",
+        "message": "Using dependencies without locking resolved versions is security-sensitive.",
+        "effort": "1h",
+        "debt": "1h",
+        "tags": [],
+        "creationDate": "2026-11-17T23:51:00+0000",
+        "updateDate": "2026-11-30T22:41:37+0000",
+        "type": "VULNERABILITY",
+        "organization": "heitor-barbosa",
+        "cleanCodeAttribute": "COMPLETE",
+        "cleanCodeAttributeCategory": "INTENTIONAL",
+        "impacts": [
+          {
+            "softwareQuality": "SECURITY",
+            "severity": "MEDIUM"
+          }
+        ],
+        "issueStatus": "OPEN",
+        "projectName": "sistema-vacinacao",
+        "internalTags": [],
+        "lastChangeAnalysisUuid": "0e6d6659-bf1f-4366-947d-a6979e1424fe",
+        "lastChangeSource": "ANALYSIS",
+        "producer": "SCANNER"
+      }
+    ],
+    "components": [
+      {
+        "organization": "heitor-barbosa",
+        "key": "heitor-barbosa_sistema-vacinacao",
+        "uuid": "AaIuntHKU7Ey7OPRHYb7",
+        "enabled": true,
+        "qualifier": "TRK",
+        "name": "sistema-vacinacao",
+        "longName": "sistema-vacinacao"
+      },
+      {
+        "organization": "heitor-barbosa",
+        "key": "heitor-barbosa_sistema-vacinacao:backend/Dockerfile",
+        "uuid": "AaIun9OkWZT8KVcmpwcY",
+        "enabled": true,
+        "qualifier": "FIL",
+        "name": "Dockerfile",
+        "longName": "backend/Dockerfile",
+        "path": "backend/Dockerfile"
+      },
+      {
+        "organization": "heitor-barbosa",
+        "key": "heitor-barbosa_sistema-vacinacao:frontend/src/api.js",
+        "uuid": "AaIun9OkWZT8KVcmpwcn",
+        "enabled": true,
+        "qualifier": "FIL",
+        "name": "api.js",
+        "longName": "frontend/src/api.js",
+        "path": "frontend/src/api.js"
+      }
+    ],
+    "organizations": [
+      {
+        "key": "heitor-barbosa",
+        "name": "Heitor Barbosa Souza"
+      }
+    ],
+    "facets": []
+  }
+}
