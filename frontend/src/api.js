@@ -2,8 +2,24 @@ const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api').re
 // Sessão do operador (token e nome), guardada no navegador até sair ou o token deixar de valer.
 const CHAVE_SESSAO = 'sigv-sessao';
 
+function validarSessao(dados) {
+  // O DRF emite tokens hexadecimais de 40 caracteres e o identificador do operador é o CPF.
+  if (typeof dados?.token !== 'string' || !/^[a-f0-9]{40}$/.test(dados.token) ||
+      typeof dados.usuario !== 'string' || !/^\d{11}$/.test(dados.usuario)) {
+    throw new Error('O servidor retornou uma sessão inválida.');
+  }
+  return { token: dados.token, usuario: dados.usuario };
+}
+
 export function lerSessao() {
-  return JSON.parse(localStorage.getItem(CHAVE_SESSAO) || 'null');
+  const texto = localStorage.getItem(CHAVE_SESSAO);
+  if (texto === null) return null;
+  try {
+    return validarSessao(JSON.parse(texto));
+  } catch {
+    localStorage.removeItem(CHAVE_SESSAO);
+    return null;
+  }
 }
 
 function encerrarSessao() {
@@ -14,7 +30,8 @@ function encerrarSessao() {
 
 export async function entrar(usuario, senha, captcha) {
   const dados = { username: usuario, password: senha, captcha };
-  const sessao = await requisicao('/login/', { method: 'POST', dados });
+  const resposta = await requisicao('/login/', { method: 'POST', dados });
+  const sessao = validarSessao(resposta);
   localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao));
   return sessao;
 }

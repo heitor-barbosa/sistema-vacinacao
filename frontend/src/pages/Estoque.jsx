@@ -159,7 +159,7 @@ export default function Estoque() {
         {mensagens}
         <section className="painel" aria-label="Cadastro de lote">
           <form className="formulario" onSubmit={salvar}>
-            <label className="campo-inteiro">Vacina<select name="vacina" defaultValue={vacinaId ?? ''} required autoFocus>
+            <label className="campo-inteiro">Vacina<select name="vacina" defaultValue={vacinaId ?? ''} required>
               <option value="" disabled>Selecione</option>
               {vacinas.map((vacina) => <option key={vacina.id} value={vacina.id}>{vacina.titulo} (#{vacina.id})</option>)}
             </select></label>
@@ -168,7 +168,7 @@ export default function Estoque() {
             <label>Validade<input type="date" name="validade" required /></label>
             <label>Quantidade de doses<input type="number" name="quantidade" min={0} step={1} required /></label>
             <div className="acoes-formulario">
-              <button className="primario" disabled={ocupado}>{ocupado ? 'Salvando...' : 'Salvar lote'}</button>
+              <button type="submit" className="primario" disabled={ocupado}>{ocupado ? 'Salvando...' : 'Salvar lote'}</button>
               <button type="button" onClick={() => abrirTela({ vacina: vacinaId })} disabled={ocupado}>Cancelar</button>
             </div>
           </form>

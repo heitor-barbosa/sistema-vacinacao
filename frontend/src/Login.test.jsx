@@ -28,10 +28,14 @@ it('entra com usuário e senha e mostra o operador no menu', async () => {
   entrar.mockResolvedValue({ token: 'abc', usuario: 'operador' });
   render(<App />);
 
-  await user.type(screen.getByLabelText('Usuário'), 'operador');
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByLabelText('Usuário'));
+  await user.keyboard('operador');
   await user.type(screen.getByLabelText('Senha'), 'senha-segura');
   await user.click(screen.getByRole('button', { name: 'Sou humano' }));
-  await user.click(screen.getByRole('button', { name: 'Entrar' }));
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Entrar' }));
+  await user.keyboard('{Enter}');
 
   expect(entrar).toHaveBeenCalledWith('operador', 'senha-segura', 'token-do-widget');
   expect(await screen.findByRole('navigation', { name: 'Menu principal' })).toBeTruthy();

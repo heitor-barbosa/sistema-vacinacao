@@ -77,9 +77,9 @@ export default function Alergias() {
         {mensagens}
         <section className="painel" aria-label="Cadastro de alergia">
           <form className="formulario" onSubmit={salvar}>
-            <label className="campo-inteiro">Nome<input name="nome" maxLength={40} required autoFocus /></label>
+            <label className="campo-inteiro">Nome<input name="nome" maxLength={40} required /></label>
             <div className="acoes-formulario">
-              <button className="primario" disabled={ocupado}>{ocupado ? 'Salvando...' : 'Salvar alergia'}</button>
+              <button type="submit" className="primario" disabled={ocupado}>{ocupado ? 'Salvando...' : 'Salvar alergia'}</button>
               <button type="button" onClick={() => abrirTela(false)} disabled={ocupado}>Cancelar</button>
             </div>
           </form>

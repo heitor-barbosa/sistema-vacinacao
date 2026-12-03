@@ -16,8 +16,12 @@ Projeto acadêmico desenvolvido para as disciplinas de Software para Persistênc
 - [Contas de acesso e chatbot do Telegram (especificação)](docs/contas-e-telegram.md)
 - [Chatbot do Telegram: instalação e uso](docs/telegram-chatbot.md)
 - [Implantação e CI/CD](docs/implantacao.md)
-- [Análise estática com SonarQube Cloud](docs/analise-estatica.md)
-- [Leitura de código e dívida técnica](docs/leitura-codigo-divida-tecnica.md)
+- [Repositório e versão inicial](docs/evidencias/1/repositorio-e-versao-inicial.md)
+- [Leitura de código e dívida técnica](docs/evidencias/2/leitura-codigo-divida-tecnica.md)
+- [Análise estática com SonarQube Cloud](docs/evidencias/3/analise-estatica.md)
+- [Pipeline de CI/CD: evidências e justificativa](docs/evidencias/4/pipeline-ci-cd.md)
+- [Refatorações em pull requests](docs/evidencias/5/refatoracoes-em-prs.md)
+- [Execução da CI/CD nas pull requests](docs/evidencias/6/execucao-ci-cd-nas-prs.md)
 - [Orientações para agentes](AGENTS.md)
 
 ## Tecnologias escolhidas
@@ -149,7 +153,7 @@ Abra `http://localhost:8080`. O bot do Telegram é opcional e só é iniciado co
 
 A cada pull request e push nas branches `main` e `develop`, o GitHub Actions executa os testes do backend (SQLite e PostgreSQL), os testes e o build do frontend, os testes do bot do Telegram e a construção das imagens Docker. Na `main`, também publica as imagens no GitHub Container Registry e aciona o deploy, quando a hospedagem estiver configurada. Veja o [guia de implantação](docs/implantacao.md#2-pipeline-de-cicd).
 
-O workflow também envia a análise estática do backend e do frontend ao SonarQube Cloud, usando o secret `SONAR_TOKEN`. O job de análise aguarda os testes e o build e importa os relatórios de cobertura gerados com Coverage.py e Vitest. PRs de forks não executam esse job por não receberem o secret. A configuração e o roteiro para registrar as evidências estão no [guia de análise estática](docs/analise-estatica.md).
+O workflow também envia a análise estática do backend e do frontend ao SonarQube Cloud, usando o secret `SONAR_TOKEN`. O job de análise aguarda os testes e o build e importa os relatórios de cobertura gerados com Coverage.py e Vitest. PRs de forks não executam esse job por não receberem o secret. A configuração e o roteiro para registrar as evidências estão no [guia de análise estática](docs/evidencias/3/analise-estatica.md).
 
 ## Entregáveis acadêmicos
 

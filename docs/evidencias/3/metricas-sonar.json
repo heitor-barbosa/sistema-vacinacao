@@ -1,0 +1,88 @@
+{
+  "component": {
+    "id": "AaIuntHKU7Ey7OPRHYb7",
+    "key": "heitor-barbosa_sistema-vacinacao",
+    "name": "sistema-vacinacao",
+    "qualifier": "TRK",
+    "measures": [
+      {
+        "metric": "coverage",
+        "value": "91.3",
+        "bestValue": false
+      },
+      {
+        "metric": "duplicated_lines_density",
+        "value": "1.1",
+        "bestValue": false
+      },
+      {
+        "metric": "code_smells",
+        "value": "6",
+        "bestValue": false
+      },
+      {
+        "metric": "new_coverage",
+        "periods": [
+          {
+            "index": 1,
+            "value": "88.2899628252788",
+            "bestValue": false
+          }
+        ]
+      },
+      {
+        "metric": "sqale_debt_ratio",
+        "value": "0.0",
+        "bestValue": true
+      },
+      {
+        "metric": "security_hotspots",
+        "value": "0",
+        "bestValue": true
+      },
+      {
+        "metric": "sqale_index",
+        "value": "30",
+        "bestValue": false
+      },
+      {
+        "metric": "sqale_rating",
+        "value": "1.0",
+        "bestValue": true
+      },
+      {
+        "metric": "bugs",
+        "value": "6",
+        "bestValue": false
+      },
+      {
+        "metric": "lines_to_cover",
+        "value": "1512"
+      },
+      {
+        "metric": "uncovered_lines",
+        "value": "113",
+        "bestValue": false
+      },
+      {
+        "metric": "branch_coverage",
+        "value": "87.4",
+        "bestValue": false
+      },
+      {
+        "metric": "ncloc",
+        "value": "2939"
+      },
+      {
+        "metric": "vulnerabilities",
+        "value": "5",
+        "bestValue": false
+      },
+      {
+        "metric": "line_coverage",
+        "value": "92.5",
+        "bestValue": false
+      }
+    ]
+  }
+}

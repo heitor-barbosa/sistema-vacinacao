@@ -8,9 +8,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install -r requirements.txt
+RUN pip install --only-binary :all: --no-deps -r requirements.txt && pip check
 
-COPY . .
+COPY manage.py ./
+COPY bot/ bot/
+COPY config/ config/
+COPY contas/ contas/
+COPY usuarios/ usuarios/
+COPY vacinacao/ vacinacao/
 
 RUN useradd --create-home --uid 1000 app && chown -R app /app
 USER app

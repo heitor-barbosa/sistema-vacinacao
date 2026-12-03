@@ -1,14 +1,20 @@
 from datetime import timedelta
 
+from django.db.models import TextChoices
 from django.utils import timezone
 from rest_framework import serializers
 from rest_framework.validators import UniqueTogetherValidator
 
 from .models import Agenda, Lote, Vacina
-from .services import calcular_estoque
 
 # Prazo fixo nesta etapa para classificar um lote como "Vence em breve" (RN20).
 DIAS_VENCE_EM_BREVE = 30
+
+
+class SituacaoValidade(TextChoices):
+    VENCIDO = "Vencido"
+    VENCE_EM_BREVE = "Vence em breve"
+    VALIDO = "Valido", "Válido"
 
 
 class VacinaSerializer(serializers.ModelSerializer):
@@ -19,7 +25,10 @@ class VacinaSerializer(serializers.ModelSerializer):
     def to_representation(self, vacina):
         # Acrescenta à resposta, somente para leitura, o estoque calculado para a data atual (A05).
         dados = super().to_representation(vacina)
-        dados.update(calcular_estoque(vacina, timezone.localdate()))
+        # Na inclusão a vacina ainda não tem lotes nem reservas.
+        lotes = getattr(vacina, "estoque_lotes", 0)
+        reservas = getattr(vacina, "doses_reservadas", 0)
+        dados.update(estoque_lotes=lotes, doses_reservadas=reservas, estoque_disponivel=max(lotes - reservas, 0))
         return dados
 
     def validate(self, attrs):
@@ -58,10 +67,10 @@ class LoteSerializer(serializers.ModelSerializer):
 
         # O lote pode ser usado até a data de validade, inclusive (RN03).
         if lote.validade < hoje:
-            return "Vencido"
+            return SituacaoValidade.VENCIDO
         if lote.validade <= limite_vence_em_breve:
-            return "Vence em breve"
-        return "Valido"
+            return SituacaoValidade.VENCE_EM_BREVE
+        return SituacaoValidade.VALIDO
 
 
 class LoteFiltroSerializer(serializers.Serializer):

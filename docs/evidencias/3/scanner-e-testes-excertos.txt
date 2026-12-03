@@ -1,0 +1,18 @@
+Backend — testes	Testes com SQLite em memória e cobertura	2026-12-03T02:25:09.8157217Z Ran 99 tests in 20.477s
+Backend — testes	Testes com SQLite em memória e cobertura	2026-12-03T02:25:09.8157731Z OK (skipped=1)
+Backend — testes	Testes com PostgreSQL	2026-12-03T02:25:32.7434021Z Ran 99 tests in 21.910s
+Frontend — testes e build	Testes com cobertura	2026-12-03T02:24:43.4911274Z       Tests  35 passed (35)
+Bot do Telegram — testes	Testes	2026-12-03T02:24:36.8427569Z Ran 11 tests in 0.058s
+SonarQube — backend e frontend	Analisar backend e frontend	2026-12-03T02:25:45.6240714Z 02:25:45.623 INFO  SonarScanner CLI 8.5.0.16571
+SonarQube — backend e frontend	Analisar backend e frontend	2026-12-03T02:26:02.3818598Z 02:26:02.380 INFO  62 files indexed (done) | time=28ms
+SonarQube — backend e frontend	Analisar backend e frontend	2026-12-03T02:26:02.3856934Z 02:26:02.381 INFO  Quality profile for css: Sonar way core
+SonarQube — backend e frontend	Analisar backend e frontend	2026-12-03T02:26:02.3860249Z 02:26:02.381 INFO  Quality profile for docker: Sonar way core
+SonarQube — backend e frontend	Analisar backend e frontend	2026-12-03T02:26:02.3862157Z 02:26:02.381 INFO  Quality profile for js: Sonar way core
+SonarQube — backend e frontend	Analisar backend e frontend	2026-12-03T02:26:02.3863145Z 02:26:02.381 INFO  Quality profile for py: Sonar way core
+SonarQube — backend e frontend	Analisar backend e frontend	2026-12-03T02:26:12.4302981Z 02:26:12.427 INFO  Parsing report '/home/runner/work/sistema-vacinacao/sistema-vacinacao/backend/coverage.xml'
+SonarQube — backend e frontend	Analisar backend e frontend	2026-12-03T02:26:12.7794062Z 02:26:12.778 INFO  Analysing [/home/runner/work/sistema-vacinacao/sistema-vacinacao/frontend/coverage/lcov.info]
+SonarQube — backend e frontend	Analisar backend e frontend	2026-12-03T02:27:30.6348020Z 02:27:30.634 INFO  SCM revision ID '723df713b24dce5a5fdd01fd6a831086565564ac'
+SonarQube — backend e frontend	Analisar backend e frontend	2026-12-03T02:27:35.8854749Z 02:27:35.884 INFO  ANALYSIS SUCCESSFUL, you can find the results at: https://sonarcloud.io/dashboard?id=heitor-barbosa_sistema-vacinacao&branch=main
+SonarQube — backend e frontend	Analisar backend e frontend	2026-12-03T02:27:35.8857888Z 02:27:35.884 INFO  More about the report processing at https://sonarcloud.io/api/ce/task?id=AaI5uojLa7EAkYSoSVCq
+SonarQube — backend e frontend	Analisar backend e frontend	2026-12-03T02:27:40.0244882Z 02:27:40.022 INFO  SonarScanner Engine completed successfully
+Deploy	Acionar a hospedagem	2026-12-03T02:26:22.4648305Z ##[notice]Hospedagem ainda não configurada. As imagens foram publicadas no GHCR; cadastre os segredos DEPLOY_HOOK_BACKEND, DEPLOY_HOOK_FRONTEND e, se usar o bot, DEPLOY_HOOK_BOT no ambiente 'producao' para ativar o deploy.

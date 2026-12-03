@@ -1,0 +1,29 @@
+{
+  "paging": {
+    "pageIndex": 1,
+    "pageSize": 1,
+    "total": 3
+  },
+  "analyses": [
+    {
+      "key": "4ce07c59-6433-4136-91b3-31d5d8707b42",
+      "date": "2026-12-03T02:25:55+0000",
+      "events": [
+        {
+          "key": "AaI5uqLcekVhGuVbmH6E",
+          "category": "VERSION",
+          "name": "not provided"
+        },
+        {
+          "key": "AaI5uqLYekVhGuVbmH6D",
+          "category": "QUALITY_GATE",
+          "name": "Red (was Green)",
+          "description": "Security Rating on New Code > 1, Reliability Rating on New Code > 1"
+        }
+      ],
+      "projectVersion": "not provided",
+      "manualNewCodePeriodBaseline": false,
+      "revision": "723df713b24dce5a5fdd01fd6a831086565564ac"
+    }
+  ]
+}

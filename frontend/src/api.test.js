@@ -1,6 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { entrar, lerSessao, requisicao, sair } from './api.js';
 
+const sessaoValida = { token: 'ab'.repeat(20), usuario: '52998224725' };
+
 afterEach(() => {
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -35,17 +37,17 @@ it('diferencia uma falha de conexão de uma requisição cancelada', async () =>
 
 it('guarda a sessão no login e envia o token nas requisições seguintes', async () => {
   const fetchMock = vi.fn()
-    .mockResolvedValueOnce(new Response(JSON.stringify({ token: 'abc', usuario: 'operador' }), { status: 200 }))
+    .mockResolvedValueOnce(new Response(JSON.stringify({ ...sessaoValida, extra: 'descartado' }), { status: 200 }))
     .mockResolvedValueOnce(new Response('[]', { status: 200 }));
   vi.stubGlobal('fetch', fetchMock);
 
   await entrar('operador', 'senha', 'token-do-widget');
-  expect(lerSessao()).toEqual({ token: 'abc', usuario: 'operador' });
+  expect(lerSessao()).toEqual(sessaoValida);
   expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined();
   expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ username: 'operador', password: 'senha', captcha: 'token-do-widget' });
 
   await requisicao('/agendas/');
-  expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe('Token abc');
+  expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe(`Token ${sessaoValida.token}`);
 });
 
 it('mostra o erro de credenciais sem o nome interno do campo', async () => {
@@ -56,7 +58,7 @@ it('mostra o erro de credenciais sem o nome interno do campo', async () => {
 });
 
 it('encerra a sessão e avisa o App quando a API recusa o token', async () => {
-  localStorage.setItem('sigv-sessao', JSON.stringify({ token: 'vencido', usuario: 'operador' }));
+  localStorage.setItem('sigv-sessao', JSON.stringify(sessaoValida));
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'Token inválido.' }), { status: 401 })));
   const aviso = vi.fn();
   window.addEventListener('sessao-encerrada', aviso);
@@ -68,7 +70,7 @@ it('encerra a sessão e avisa o App quando a API recusa o token', async () => {
 });
 
 it('sair apaga o token no servidor e no navegador', async () => {
-  localStorage.setItem('sigv-sessao', JSON.stringify({ token: 'abc', usuario: 'operador' }));
+  localStorage.setItem('sigv-sessao', JSON.stringify(sessaoValida));
   const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
   vi.stubGlobal('fetch', fetchMock);
 
@@ -76,4 +78,20 @@ it('sair apaga o token no servidor e no navegador', async () => {
   expect(fetchMock.mock.calls[0][0]).toMatch(/\/logout\/$/);
   expect(fetchMock.mock.calls[0][1].method).toBe('POST');
   expect(lerSessao()).toBeNull();
+});
+
+it('recusa campos inválidos antes de gravar uma sessão', async () => {
+  for (const dados of [{ ...sessaoValida, token: 'inválido' }, { ...sessaoValida, usuario: {} }]) {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(dados))));
+    await expect(entrar('operador', 'senha', 'captcha')).rejects.toThrow('sessão inválida');
+    expect(localStorage.getItem('sigv-sessao')).toBeNull();
+  }
+});
+
+it('descarta sessões inválidas já armazenadas', () => {
+  for (const texto of ['{', 'null', '{"token":"curto"}']) {
+    localStorage.setItem('sigv-sessao', texto);
+    expect(lerSessao()).toBeNull();
+    expect(localStorage.getItem('sigv-sessao')).toBeNull();
+  }
 });
