@@ -23,6 +23,8 @@ INSTALLED_APPS = [
     "bot",
 ]
 MIDDLEWARE = [
+    # Primeiro da lista para medir o tempo total da requisição.
+    "config.metricas.LatenciaMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -56,9 +58,9 @@ AUTH_PASSWORD_VALIDATORS = [
 
 REST_FRAMEWORK = {
     "EXCEPTION_HANDLER": "vacinacao.erros_api.tratar_erro",
-    # Toda a API exige o token do operador; sem login, a resposta é 401.
+    # Toda a API exige o token de um operador: sem login, a resposta é 401; para pacientes, 403.
     "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
-    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_PERMISSION_CLASSES": ["contas.permissions.EhOperador"],
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
 }
 # Chave secreta compartilhada com o bot do Telegram. Vazia, os endpoints do bot recusam tudo.

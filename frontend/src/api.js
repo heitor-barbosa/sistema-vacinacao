@@ -1,14 +1,16 @@
 const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
-// Sessão do operador (token e nome), guardada no navegador até sair ou o token deixar de valer.
+// Sessão da conta (token, CPF e perfil), guardada no navegador até sair ou o token deixar de valer.
 const CHAVE_SESSAO = 'sigv-sessao';
+const PERFIS = ['Paciente', 'Gestor', 'Administrador'];
 
 function validarSessao(dados) {
-  // O DRF emite tokens hexadecimais de 40 caracteres e o identificador do operador é o CPF.
+  // O DRF emite tokens hexadecimais de 40 caracteres e o identificador da conta é o CPF.
   if (typeof dados?.token !== 'string' || !/^[a-f0-9]{40}$/.test(dados.token) ||
-      typeof dados.usuario !== 'string' || !/^\d{11}$/.test(dados.usuario)) {
+      typeof dados.usuario !== 'string' || !/^\d{11}$/.test(dados.usuario) ||
+      !PERFIS.includes(dados.perfil)) {
     throw new Error('O servidor retornou uma sessão inválida.');
   }
-  return { token: dados.token, usuario: dados.usuario };
+  return { token: dados.token, usuario: dados.usuario, perfil: dados.perfil };
 }
 
 export function lerSessao() {

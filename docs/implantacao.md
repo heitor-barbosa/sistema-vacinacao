@@ -1,6 +1,6 @@
 # Implantação e CI/CD
 
-O sistema será hospedado depois de pronto. A hospedagem ainda não foi escolhida (decisão D13 do [planejamento](planejamento.md#3-decisões-pendentes)), por isso a implantação foi preparada de forma **portátil**: o sistema roda em containers Docker, que funcionam em qualquer servidor ou plataforma que aceite Docker, e o pipeline do GitHub Actions já testa, gera e publica as imagens. Quando a hospedagem for escolhida, basta configurá-la e cadastrar os segredos indicados na [seção 5](#5-deploy-quando-a-hospedagem-for-escolhida).
+O sistema será hospedado depois de pronto. A hospedagem será na AWS (decisão D13 do [planejamento](planejamento.md#3-decisões-pendentes)) e ainda não foi configurada. A implantação foi preparada de forma **portátil**: o sistema roda em containers Docker, que funcionam em qualquer servidor ou plataforma que aceite Docker, e o pipeline do GitHub Actions já testa, gera e publica as imagens. Para concluir, falta configurar a hospedagem e cadastrar os segredos indicados na [seção 5](#5-deploy-quando-a-hospedagem-for-escolhida).
 
 ## 1. Arquitetura implantada
 
@@ -28,6 +28,7 @@ Telegram ◄──────► telegram-bot (opcional) ───────�
 | [frontend/nginx.conf.template](../frontend/nginx.conf.template) | Configuração do Nginx, com a porta e os endereços do backend e do bot vindos de variáveis de ambiente. |
 | [telegram-chatbot/Dockerfile](../telegram-chatbot/Dockerfile) | Imagem do bot: Python 3.12 e dependências do `requirements.txt`. |
 | [docker-compose.yml](../docker-compose.yml) | Sobe banco, backend, frontend e, opcionalmente, o bot juntos. |
+| [monitoramento/](../monitoramento) | Configuração do Prometheus e do Grafana, com o dashboard. |
 | [.env.example](../.env.example) | Variáveis do docker-compose. |
 | [.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.yml) | Pipeline de CI/CD. |
 
@@ -38,7 +39,7 @@ O pipeline fica em [.github/workflows/ci-cd.yml](../.github/workflows/ci-cd.yml)
 | Evento | O que é executado |
 | --- | --- |
 | Pull request para `main` ou `develop` | Testes do backend, do frontend e do bot, build do frontend e construção das imagens Docker, sem publicá-las. |
-| Push na `develop` | O mesmo que no pull request. |
+| Push em qualquer branch, exceto a `main` | O mesmo que no pull request. |
 | Push na `main` (merge de PR) | Tudo o que é executado no pull request, mais a publicação das imagens no GitHub Container Registry (GHCR) e o job de deploy. |
 | Manual (aba Actions, **Run workflow**) | O mesmo que no evento correspondente à branch escolhida. |
 
@@ -78,19 +79,13 @@ Depois:
 docker compose up -d --build
 ```
 
-Na primeira vez, crie a conta de operador usada no login:
+Na primeira vez, crie a conta de Administrador, usada no login e no cadastro de gestores pela API. O comando pede o CPF, o nome e a senha:
 
 ```bash
 docker compose exec backend python manage.py createsuperuser
 ```
 
 Abra `http://localhost:8080` e entre com essa conta. A API também responde nesse endereço, em `http://localhost:8080/api/`, e exige login.
-
-Na primeira execução, crie o Administrador, que cadastra os gestores pela API. O comando pede o CPF, o nome e a senha:
-
-```bash
-docker compose exec backend python manage.py createsuperuser
-```
 
 | Ação | Comando |
 | --- | --- |
@@ -121,6 +116,25 @@ TELEGRAM_WEBHOOK_SECRET=<segredo gerado>
 ```
 
 O Telegram envia as mensagens para esse endereço, e o Nginx do frontend as encaminha ao container do bot, que confere o segredo. O Nginx localiza o bot a cada requisição: sem o bot em execução, o sistema continua funcionando e apenas `/telegram/` responde com erro 502.
+
+### Monitoramento
+
+O Prometheus e o Grafana são opcionais e ficam no perfil `monitoramento`. Para iniciá-los junto com o sistema:
+
+```bash
+docker compose --profile monitoramento up -d --build
+```
+
+| Serviço | Endereço |
+| --- | --- |
+| Grafana | `http://localhost:3000`, com usuário e senha iniciais `admin` |
+| Prometheus | `http://localhost:9090` |
+
+Os dois só respondem no próprio computador. Para parar tudo, use `docker compose --profile monitoramento down`. Os gráficos precisam de algumas requisições à API para aparecer.
+
+O backend expõe as medições em `/metrics`, sem login. O Nginx do frontend não publica esse endereço. Em uma hospedagem que exponha o backend diretamente, restrinja o acesso a ele: as medições mostram as rotas e os tempos de resposta, sem dados de pacientes.
+
+Em um servidor, copie também a pasta `monitoramento/`. A métrica escolhida e os resultados estão na [evidência da etapa 9](evidencias/9/observabilidade.md).
 
 Os dados do PostgreSQL ficam no volume `dados-postgres` e são preservados entre reinicializações. O `.env` da raiz é usado apenas pelo docker-compose; o desenvolvimento sem Docker continua usando `backend/.env` e `frontend/.env`, conforme os manuais do [backend](backend.md) e do [frontend](frontend.md).
 

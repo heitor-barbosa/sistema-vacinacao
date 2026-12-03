@@ -1,8 +1,9 @@
 name: CI/CD
 
 on:
+  # Executa a cada push, em qualquer branch.
   push:
-    branches: [main, develop]
+    branches: ["**"]
   pull_request:
     branches: [main, develop]
   workflow_dispatch:
@@ -12,7 +13,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # Em PRs, um novo push cancela a execução anterior; na main e na develop, nada é interrompido.
+  # Em PRs, um novo push cancela a execução anterior; nos pushes, a execução em andamento termina.
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:

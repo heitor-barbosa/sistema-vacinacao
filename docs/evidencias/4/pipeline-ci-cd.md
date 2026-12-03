@@ -30,7 +30,7 @@ As imagens e o deploy dependem dos testes e do build. O Quality Gate do Sonar é
 
 ## Métodos escolhidos
 
-**Integração Contínua:** os pushes para `main` e `develop` e as PRs destinadas a essas branches executam as verificações automaticamente. O GitHub Actions mantém código, pipeline e resultados no mesmo repositório.
+**Integração Contínua:** os pushes em qualquer branch e as PRs destinadas à `main` e à `develop` executam as verificações automaticamente. O GitHub Actions mantém código, pipeline e resultados no mesmo repositório.
 
 **Entrega Contínua por imagens Docker:** os commits aprovados na `main` geram imagens versionadas no GHCR, prontas para implantação. Docker mantém o empacotamento dos três serviços independente da plataforma de hospedagem.
 
@@ -40,4 +40,4 @@ As imagens e o deploy dependem dos testes e do build. O Quality Gate do Sonar é
 
 Os testes, o build e a publicação das imagens estão comprovados pelas execuções acima. Para concluir a exigência de subida da aplicação, falta configurar a hospedagem e os secrets `DEPLOY_HOOK_BACKEND` e `DEPLOY_HOOK_FRONTEND` (e `DEPLOY_HOOK_BOT`, se utilizado), executar o deploy e registrar o endereço da aplicação em funcionamento. O procedimento está no [guia de implantação](../../implantacao.md#5-deploy-quando-a-hospedagem-for-escolhida).
 
-Os gatilhos atuais cobrem pushes para `main` e `develop` e atualizações de PRs abertas para essas branches. Pushes para outras branches sem PR aberto ficam fora da execução automática. Para atender literalmente a cada push em qualquer branch, será necessário ampliar o gatilho `push`.
+A pipeline é executada a cada push, em qualquer branch, e nas PRs para `main` e `develop`. A publicação das imagens e o deploy continuam restritos à `main`.

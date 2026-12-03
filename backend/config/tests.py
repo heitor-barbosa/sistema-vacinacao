@@ -7,10 +7,12 @@ from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 
 from contas.models import Conta
+from usuarios.models import Usuario
 
 from .views import captcha_valido
 
 CPF_OPERADOR = "52998224725"
+CPF_PACIENTE = "39053344705"
 
 
 class LoginAPITests(APITestCase):
@@ -22,12 +24,12 @@ class LoginAPITests(APITestCase):
         self.captcha_valido = verificacao.start()
         self.addCleanup(verificacao.stop)
 
-    def entrar(self, senha="senha-segura"):
-        dados = {"username": CPF_OPERADOR, "password": senha, "captcha": "token-do-widget"}
+    def entrar(self, senha="senha-segura", cpf=CPF_OPERADOR):
+        dados = {"username": cpf, "password": senha, "captcha": "token-do-widget"}
         return self.client.post("/api/login/", dados, format="json")
 
     def test_api_recusa_acesso_sem_login(self):
-        for url in ["/api/usuarios/", "/api/alergias/", "/api/vacinas/", "/api/lotes/", "/api/agendas/", "/api/agendas/hoje/"]:
+        for url in ["/api/usuarios/", "/api/alergias/", "/api/vacinas/", "/api/lotes/", "/api/agendas/", "/api/agendas/hoje/", "/api/agendas/minhas/"]:
             with self.subTest(url=url):
                 self.assertEqual(self.client.get(url).status_code, 401)
 
@@ -35,6 +37,7 @@ class LoginAPITests(APITestCase):
         response = self.entrar()
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["usuario"], CPF_OPERADOR)
+        self.assertEqual(response.data["perfil"], "Gestor")
         self.captcha_valido.assert_called_once_with("token-do-widget")
 
         self.client.credentials(HTTP_AUTHORIZATION=f"Token {response.data['token']}")
@@ -60,8 +63,34 @@ class LoginAPITests(APITestCase):
         self.assertFalse(Token.objects.exists())
         self.assertEqual(self.client.get("/api/usuarios/").status_code, 401)
 
+    def test_paciente_entra_e_sai(self):
+        paciente = Usuario.objects.create(
+            nome="Maria", cpf=CPF_PACIENTE, data_nascimento="2000-05-20", sexo="F",
+            logradouro="Rua A", numero=10, setor="Centro", cidade="Goiânia", uf="GO",
+        )
+        Conta.objects.create_user(CPF_PACIENTE, "Maria", "senha-segura", Conta.Perfil.PACIENTE, usuario=paciente)
+
+        response = self.entrar(cpf=CPF_PACIENTE)
+        self.assertEqual(response.data["perfil"], "Paciente")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {response.data['token']}")
+        self.assertEqual(self.client.get("/api/agendas/minhas/").status_code, 200)
+        self.assertEqual(self.client.get("/api/usuarios/").status_code, 403)
+        self.assertEqual(self.client.post("/api/logout/").status_code, 204)
+
     def test_logout_exige_login(self):
         self.assertEqual(self.client.post("/api/logout/").status_code, 401)
+
+
+class MetricasTests(APITestCase):
+    def test_registra_a_latencia_por_rota_e_status(self):
+        self.client.get("/api/vacinas/1/")
+        self.client.get("/api/rota-que-nao-existe/")
+
+        response = self.client.get("/metrics")
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'api_latencia_segundos_count{rota="api/vacinas/<int:pk>/",status="401"}')
+        self.assertContains(response, 'api_latencia_segundos_count{rota="inexistente",status="404"}')
+        self.assertNotContains(response, 'rota="metrics"')
 
 
 @override_settings(TURNSTILE_SECRET_KEY="chave-secreta")

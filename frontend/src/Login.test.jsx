@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App.jsx';
 import { entrar, lerSessao, requisicao } from './api.js';
@@ -41,6 +41,24 @@ it('entra com usuário e senha e mostra o operador no menu', async () => {
   expect(await screen.findByRole('navigation', { name: 'Menu principal' })).toBeTruthy();
   expect(screen.getByText('operador')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Sair' })).toBeTruthy();
+});
+
+it('mostra ao paciente somente os próprios agendamentos e as vacinas tomadas', async () => {
+  lerSessao.mockReturnValue({ token: 'abc', usuario: '52998224725', perfil: 'Paciente' });
+  requisicao.mockResolvedValue([
+    { id: 1, vacina_titulo: 'Hepatite B', data: '2026-12-20', hora: '09:00:00', dose: 2, situacao: 'Agendado', data_situacao: null },
+    { id: 2, vacina_titulo: 'Gripe', data: '2026-11-10', hora: '10:00:00', dose: 1, situacao: 'Realizado', data_situacao: '2026-11-11' },
+  ]);
+  render(<App />);
+
+  const agendamentos = await screen.findByRole('table', { name: 'Meus agendamentos' });
+  const tomadas = screen.getByRole('table', { name: 'Vacinas tomadas' });
+  expect(within(agendamentos).getByText('Hepatite B')).toBeTruthy();
+  expect(within(agendamentos).queryByText('Gripe')).toBeNull();
+  expect(within(tomadas).getByText('Gripe')).toBeTruthy();
+  expect(within(tomadas).getByText('11/11/2026')).toBeTruthy();
+  expect(screen.queryByRole('navigation', { name: 'Menu principal' })).toBeNull();
+  expect(requisicao.mock.calls.map(([caminho]) => caminho)).toEqual(['/agendas/minhas/']);
 });
 
 it('mostra o erro do login e continua na tela de entrada', async () => {

@@ -2,9 +2,9 @@
 
 ## Escopo desta etapa
 
-API dos itens 1 a 6 do [enunciado](instrucoes-projeto.md). O frontend React está descrito no [manual do frontend](frontend.md). Do estoque de vacinas, candidato à funcionalidade adicional do Item 7 e [especificado](estoque-e-regras-agendamento.md), já estão disponíveis o cadastro de lotes, a reserva de estoque no agendamento e o consumo do lote na baixa Realizado.
+API dos itens 1 a 6 do [enunciado](instrucoes-projeto.md). O frontend React está descrito no [manual do frontend](frontend.md). O [controle de estoque por lotes](estoque-e-regras-agendamento.md), proposto para o Item 7, também está implementado.
 
-Há três apps de domínio: `usuarios` (pacientes e alergias), `vacinacao` (vacinas e agendas) e `contas` (contas de acesso). O app `bot` não tem tabelas: reúne os endpoints usados pelo chatbot do Telegram. Os "usuários" do MER são os pacientes. As contas de acesso, com os perfis Paciente, Gestor e Administrador, foram acrescentadas para o chatbot do Telegram, conforme [contas-e-telegram.md](contas-e-telegram.md). Nesta fase, somente os endpoints de contas e do bot exigem autenticação; os demais continuam abertos, como usados pelo frontend. Não há Django Admin.
+Há três apps de domínio: `usuarios` (pacientes e alergias), `vacinacao` (vacinas e agendas) e `contas` (contas de acesso). O app `bot` não tem tabelas: reúne os endpoints usados pelo chatbot do Telegram. Os "usuários" do MER são os pacientes. As contas de acesso, com os perfis Paciente, Gestor e Administrador, foram acrescentadas para o chatbot do Telegram, conforme [contas-e-telegram.md](contas-e-telegram.md). Toda a API exige login, exceto as próprias rotas de login. Os endpoints do bot usam uma chave própria. Não há Django Admin.
 
 Os endpoints permitem inclusão, exclusão e consulta, conforme o CRUD obrigatório do enunciado. PUT e PATCH não estão habilitados; alteração é opcional no trabalho. A baixa é feita por um endpoint específico.
 
@@ -76,14 +76,7 @@ python manage.py createsuperuser
 python manage.py runserver
 ```
 
-Para criar o primeiro Administrador, que cadastra os gestores, execute uma vez:
-
-```bash
-python manage.py createsuperuser
-```
-
-O comando pede o CPF (somente os 11 dígitos), o nome e a senha, com no mínimo oito caracteres.
-`createsuperuser` cria uma conta de operador; repita o comando para cada pessoa que vai usar o sistema. Não há cadastro de operadores pela tela.
+O `createsuperuser` cria uma conta de Administrador, usada para entrar no sistema e para cadastrar gestores pela API. Ele pede o CPF (somente os 11 dígitos), o nome e a senha, com no mínimo oito caracteres. Não há cadastro de contas pela tela.
 
 `migrate` cria as tabelas no banco existente; não cria o banco PostgreSQL. As migrations iniciais já estão versionadas. Durante a implementação desta etapa, nenhum banco PostgreSQL foi criado e nenhuma migration foi aplicada nele.
 
@@ -111,14 +104,16 @@ Na implantação, a API é executada pelo Gunicorn dentro de um container Docker
 
 ## Login dos operadores
 
-Decisão do responsável em 02/12/2026, fora do enunciado original (issue #39). Somente os **operadores**, que aplicam as vacinas, acessam a plataforma. Os pacientes, que no enunciado ficam na tabela Usuários, continuam sendo apenas dados controlados pelos operadores.
+Decisão do responsável em 02/12/2026, fora do enunciado original (issue #39). Os **operadores**, que aplicam as vacinas, acessam toda a plataforma. São as contas Gestor e Administrador.
 
-As contas usam os usuários do próprio Django (`django.contrib.auth`) e os tokens do DRF (`rest_framework.authtoken`). Todos os endpoints exigem o cabeçalho `Authorization: Token {token}`; sem ele, ou com um token apagado, a resposta é 401.
+Por decisão do responsável em 03/12/2026, o **paciente** também pode entrar, com a conta criada pelo bot do Telegram. Ele vê somente os próprios agendamentos e as vacinas que já tomou, em `/api/agendas/minhas/`. Nos demais endpoints da plataforma, a resposta é 403.
+
+As contas ficam na tabela `contas`, e o login usa o CPF no campo `username`. O acesso usa os tokens do DRF (`rest_framework.authtoken`). Os endpoints da plataforma exigem o cabeçalho `Authorization: Token {token}`; sem ele, ou com um token apagado, a resposta é 401.
 
 | Método | Endpoint | Operação |
 | --- | --- | --- |
-| POST | `/api/login/` | Recebe `username`, `password` e `captcha` (token do widget "sou humano") e devolve `{"token": "...", "usuario": "..."}`. Verificação humana ou credenciais inválidas retornam 400. |
-| POST | `/api/logout/` | Apaga o token do operador e retorna 204. A sessão deixa de valer em qualquer navegador. |
+| POST | `/api/login/` | Recebe `username`, `password` e `captcha` (token do widget "sou humano") e devolve `{"token": "...", "usuario": "...", "perfil": "..."}`. Verificação humana ou credenciais inválidas retornam 400. |
+| POST | `/api/logout/` | Apaga o token da conta e retorna 204. A sessão deixa de valer em qualquer navegador. |
 
 O token não expira sozinho; ele vale até o operador sair. As views ficam em `config/views.py` e os testes em `config/tests.py`.
 
@@ -149,6 +144,7 @@ Todas as rotas terminam com `/`. Não há paginação: as listagens retornam tod
 | GET / POST | `/api/agendas/` | Listar / gerar os agendamentos de todas as doses, reservando o estoque. |
 | GET / DELETE | `/api/agendas/{id}/` | Consultar / excluir apenas a agenda indicada. |
 | GET | `/api/agendas/hoje/` | Listar agendas da data atual. |
+| GET | `/api/agendas/minhas/` | Agendas do paciente logado. Somente para contas Paciente. |
 | POST | `/api/agendas/{id}/baixa/` | Marcar como realizada ou cancelada. |
 | POST | `/api/contas/login/` | Entrar como Gestor ou Administrador e obter o token. |
 | POST | `/api/contas/gestores/` | Cadastrar uma conta Gestor (somente Administrador). |

@@ -1,0 +1,142 @@
+% Para gerar o PDF, envie esta pasta inteira ao Overleaf ou execute: pdflatex (duas vezes).
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[brazilian]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable,array,calc}
+\usepackage{float}
+\usepackage{etoolbox}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.2}
+\setcounter{secnumdepth}{0}
+\floatplacement{figure}{H}
+\setkeys{Gin}{width=0.85\textwidth}
+\AtBeginEnvironment{longtable}{\small}
+\AtBeginEnvironment{verbatim}{\footnotesize}
+\newcounter{none}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  {\large Universidade Federal de Goiás\\ Instituto de Informática\\ Engenharia de Software\par}
+  \vfill
+  {\Huge\bfseries SIGV\par}
+  \vspace{0.5em}
+  {\Large Sistema Inteligente de Gestão da Vacinação\par}
+  \vspace{2em}
+  {\Large\bfseries Funcionalidade adicional: controle de estoque por lotes\par}
+  \vspace{0.5em}
+  {\large Software para Persistência de Dados --- 2026/2\par}
+  \vfill
+  {\large Brenner Rodrigues\\ Davi Augusto\\ Gabriel Tessarolo Helmer\\ Heitor Barbosa Souza\par}
+  \vspace{2em}
+  {\large Professor: Elias Batista\par}
+  \vspace{2em}
+  \url{https://github.com/heitor-barbosa/sistema-vacinacao}
+  \vfill
+  {\large Dezembro de 2026\par}
+\end{titlepage}
+
+\section{O problema}\label{o-problema}
+
+O modelo original permite agendar qualquer quantidade de vacinas, mesmo sem doses para aplicar. O paciente só descobriria a falta no dia da vacinação. Também não havia como saber quais doses estavam perto de vencer.
+
+\section{A funcionalidade}\label{a-funcionalidade}
+
+O sistema passou a controlar as doses por \textbf{lote}, cada um com número, fabricante, validade e quantidade.
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  \textbf{No agendamento}, cada dose agendada reserva uma unidade. Se não houver doses para todo o esquema da vacina, nada é agendado e o sistema informa a indisponibilidade.
+\item
+  \textbf{Na aplicação}, o sistema escolhe o lote válido que vence primeiro, desconta uma dose e registra o lote na agenda.
+\item
+  \textbf{No cancelamento}, a reserva é liberada para outro paciente.
+\item
+  \textbf{Se o paciente não comparecer}, a agenda é cancelada 30 minutos após o horário, e a dose volta a ficar disponível.
+\end{enumerate}
+
+O estoque disponível é a soma das doses em lotes válidos menos as doses reservadas.
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio,alt={Tela Estoque}]{imagens/estoque.png}}
+\caption{Tela Estoque}
+\end{figure}
+
+\section{Exemplo}\label{exemplo}
+
+Uma vacina de dose única tem um lote com apenas uma dose:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Situação & Resultado & Doses disponíveis \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Maria agenda & Aceito: a dose é reservada & 0 \\
+João tenta agendar & Recusado: vacina indisponível & 0 \\
+Maria cancela & A reserva é liberada & 1 \\
+João agenda & Aceito: a dose é reservada & 0 \\
+João é vacinado & O lote passa a ter zero doses & 0 \\
+\end{longtable}
+}
+
+\section{Impacto no banco de dados}\label{impacto-no-banco-de-dados}
+
+Nenhuma tabela do MER foi removida. Foram criados uma tabela e um campo.
+
+\textbf{Nova tabela \texttt{lotes}}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Campo & Tipo & Regra \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{id} & inteiro & Chave primária \\
+\texttt{vacina\_id} & inteiro & Chave estrangeira para \texttt{vacinas} \\
+\texttt{numero} & varchar(30) & Único para cada vacina \\
+\texttt{fabricante} & varchar(60) & Obrigatório \\
+\texttt{validade} & date & Obrigatório \\
+\texttt{quantidade} & inteiro & Maior ou igual a zero \\
+\end{longtable}
+}
+
+\textbf{Novo campo \texttt{lote\_id} em \texttt{agendas}:} chave estrangeira para \texttt{lotes}, preenchida somente quando a vacina é aplicada. O banco impede excluir um lote que já foi usado.
+
+As reservas não precisam de tabela: são as agendas com situação Agendado.
+
+\section{Impacto na aplicação}\label{impacto-na-aplicauxe7uxe3o}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Telas:} foi criada a tela Estoque. As telas Vacinas e Novo agendamento mostram as doses disponíveis, e a consulta de uma agenda realizada mostra o lote aplicado.
+\item
+  \textbf{API:} foram criados os endpoints de lotes. O agendamento e a baixa passaram a verificar o estoque.
+\item
+  \textbf{Acessos simultâneos:} o sistema bloqueia os lotes da vacina durante o agendamento. Assim, duas pessoas não reservam a mesma última dose.
+\item
+  \textbf{Testes:} há testes automáticos para o cadastro de lotes, a reserva, a aplicação, o cancelamento e os agendamentos simultâneos.
+\end{itemize}
+
+\end{document}

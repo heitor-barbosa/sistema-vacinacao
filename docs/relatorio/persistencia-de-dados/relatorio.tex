@@ -1,0 +1,222 @@
+% Para gerar o PDF, envie esta pasta inteira ao Overleaf ou execute: pdflatex (duas vezes).
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[brazilian]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable,array,calc}
+\usepackage{float}
+\usepackage{etoolbox}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.2}
+\setcounter{secnumdepth}{0}
+\floatplacement{figure}{H}
+\setkeys{Gin}{width=0.85\textwidth}
+\AtBeginEnvironment{longtable}{\small}
+\AtBeginEnvironment{verbatim}{\footnotesize}
+\newcounter{none}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  {\large Universidade Federal de Goiás\\ Instituto de Informática\\ Engenharia de Software\par}
+  \vfill
+  {\Huge\bfseries SIGV\par}
+  \vspace{0.5em}
+  {\Large Sistema Inteligente de Gestão da Vacinação\par}
+  \vspace{2em}
+  {\Large\bfseries Relatório do trabalho final\par}
+  \vspace{0.5em}
+  {\large Software para Persistência de Dados --- 2026/2\par}
+  \vfill
+  {\large Brenner Rodrigues\\ Davi Augusto\\ Gabriel Tessarolo Helmer\\ Heitor Barbosa Souza\par}
+  \vspace{2em}
+  {\large Professor: Elias Batista\par}
+  \vspace{2em}
+  \url{https://github.com/heitor-barbosa/sistema-vacinacao}
+  \vfill
+  {\large Dezembro de 2026\par}
+\end{titlepage}
+
+\section{Introdução}\label{introduuxe7uxe3o}
+
+O SIGV (Sistema Inteligente de Gestão da Vacinação) é um sistema web de agendamento de vacinas. O grupo optou por outra linguagem, como o enunciado permite:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Tecnologia do enunciado & Tecnologia usada \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Hibernate/JPA & Django ORM \\
+MySQL, MariaDB ou PostgreSQL & PostgreSQL \\
+Servlets e JSP ou Spring Boot & Django e Django REST Framework \\
+HTML, Bootstrap e JavaScript & React e CSS próprio \\
+Maven & pip e npm \\
+\end{longtable}
+}
+
+Todos os sete itens do enunciado foram implementados:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Item
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Onde está no sistema
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1. Inclusão, exclusão e consulta & Telas Pacientes, Vacinas, Alergias e Agendas \\
+2. Listagens completas & As mesmas quatro telas \\
+3. Agendas canceladas e realizadas & Filtro de situação na tela Agendas \\
+4. Agendas do dia & Tela Agendas, que já abre no dia atual \\
+5. Baixa de uma agenda & Botões Realizar e Cancelar agenda \\
+6. Agendamentos do usuário & Botão Ver agendamentos na tela Pacientes \\
+7. Nova funcionalidade & Controle de estoque por lotes \\
+\end{longtable}
+}
+
+As telas deste relatório usam dados fictícios.
+
+\section{Itens 1 e 2 --- Cadastros e listagens}\label{itens-1-e-2-cadastros-e-listagens}
+
+Cada tela mostra a listagem e permite incluir, consultar e excluir. No cadastro do paciente, sexo e UF são escolhidos em listas, e é possível marcar nenhuma, uma ou várias alergias.
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio,alt={Listagem de pacientes}]{imagens/pacientes.png}}
+\caption{Listagem de pacientes}
+\end{figure}
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio,alt={Listagem de vacinas}]{imagens/vacinas.png}}
+\caption{Listagem de vacinas}
+\end{figure}
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio,alt={Listagem de alergias}]{imagens/alergias.png}}
+\caption{Listagem de alergias}
+\end{figure}
+
+\section{Itens 3, 4 e 5 --- Agendas do dia, filtros e baixa}\label{itens-3-4-e-5-agendas-do-dia-filtros-e-baixa}
+
+A tela Agendas abre nas agendas do dia. As agendadas aparecem primeiro, depois as realizadas e, por fim, as canceladas. Os filtros permitem ver só uma situação.
+
+Os botões \textbf{Realizar} e \textbf{Cancelar agenda} dão baixa. O sistema grava a data do dia em \texttt{data\_situacao}.
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio,alt={Agendas do dia, na ordem pedida}]{imagens/agendas-hoje.png}}
+\caption{Agendas do dia, na ordem pedida}
+\end{figure}
+
+\section{Geração automática das doses}\label{gerauxe7uxe3o-automuxe1tica-das-doses}
+
+Ao agendar uma vacina, o sistema cria todas as doses de acordo com a quantidade, a periodicidade e o intervalo cadastrados. O exemplo do enunciado foi reproduzido com uma vacina de 5 doses, periodicidade anual e intervalo de 3:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Dose & Data criada \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+1 & 08/12/2026 \\
+2 & 08/12/2029 \\
+3 & 08/12/2032 \\
+4 & 08/12/2035 \\
+5 & 08/12/2038 \\
+\end{longtable}
+}
+
+As datas são sempre calculadas a partir da primeira dose. Quando o dia não existe no mês, o sistema usa o último dia válido.
+
+\section{Item 6 --- Agendamentos do usuário}\label{item-6-agendamentos-do-usuuxe1rio}
+
+Na tela Pacientes, o botão \textbf{Ver agendamentos} mostra data, situação, vacina e dose de cada agendamento da pessoa escolhida.
+
+\begin{figure}
+\centering
+\pandocbounded{\includegraphics[keepaspectratio,alt={Agendamentos de um paciente}]{imagens/agendamentos-paciente.png}}
+\caption{Agendamentos de um paciente}
+\end{figure}
+
+\section{Item 7 --- Nova funcionalidade}\label{item-7-nova-funcionalidade}
+
+A funcionalidade proposta é o \textbf{controle de estoque por lotes}. O sistema recusa um agendamento quando não há doses suficientes e, na aplicação, usa o lote que vence primeiro. A descrição e o impacto no banco estão em um documento separado, \texttt{funcionalidade-adicional.pdf}.
+
+\section{Adequações do modelo de dados}\label{adequauxe7uxf5es-do-modelo-de-dados}
+
+As quatro tabelas do MER foram mantidas. As mudanças só acrescentam estruturas:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.3333}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.6667}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Adequação
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Justificativa
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Campo \texttt{dose} em \texttt{agendas} & Guarda o número da dose, exigido no item 6. Calcular pela ordem das datas daria erro após uma exclusão. \\
+\texttt{periodicidade} e \texttt{intervalo} podem ser nulos & Não têm sentido em vacinas de dose única. \\
+Tabela \texttt{usuarios\_alergias} & Permite zero ou várias alergias por paciente. \\
+Tabela \texttt{lotes} e campo \texttt{lote\_id} em \texttt{agendas} & Controlam o estoque do item 7. \\
+Campo \texttt{cpf} em \texttt{usuarios} e tabela \texttt{contas} & Identificam o paciente e controlam o acesso ao sistema. \\
+\end{longtable}
+}
+
+O ENUM citado para Java foi representado por \texttt{TextChoices}, o recurso equivalente do Django.
+
+\section{Entregáveis}\label{entreguxe1veis}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Entregável
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Onde está
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Código-fonte & Repositório no GitHub \\
+Manual de instalação, configuração e execução & \texttt{leitame.txt} \\
+Descrição do framework de persistência & \texttt{framework-persistencia.pdf} \\
+Descrição da nova funcionalidade & \texttt{funcionalidade-adicional.pdf} \\
+Vídeo de até 8 minutos & \textbf{{[}PREENCHER{]}} Link do vídeo \\
+\end{longtable}
+}
+
+\end{document}
