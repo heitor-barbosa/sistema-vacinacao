@@ -13,6 +13,8 @@ Projeto acadêmico desenvolvido para as disciplinas de Software para Persistênc
 - [Modelo de dados e adequações ao MER](docs/modelo-dados.md)
 - [Planejamento da evolução para o SIGV](docs/planejamento.md)
 - [Estoque de vacinas e regras de agendamento (proposta)](docs/estoque-e-regras-agendamento.md)
+- [Contas de acesso e chatbot do Telegram (especificação)](docs/contas-e-telegram.md)
+- [Chatbot do Telegram: instalação e uso](docs/telegram-chatbot.md)
 - [Implantação e CI/CD](docs/implantacao.md)
 - [Análise estática com SonarQube Cloud](docs/analise-estatica.md)
 - [Leitura de código e dívida técnica](docs/leitura-codigo-divida-tecnica.md)
@@ -33,6 +35,7 @@ Projeto acadêmico desenvolvido para as disciplinas de Software para Persistênc
 | Gunicorn | Servidor da API Django na implantação. |
 | Nginx | Publicação do frontend e encaminhamento de `/api` ao backend na implantação. |
 | GitHub Actions | CI/CD: testes, build, publicação das imagens no GitHub Container Registry e deploy. |
+| python-telegram-bot | Chatbot do Telegram, em `telegram-chatbot/`, que usa a API do backend. |
 
 As versões exatas das dependências do backend estão em `backend/requirements.txt`. A conexão PostgreSQL é configurada em `backend/.env`, a partir de `.env.example`. As dependências do frontend são registradas em `frontend/package.json` e fixadas no `package-lock.json`. O sistema será hospedado depois de pronto; a implantação e o CI/CD já estão preparados para qualquer hospedagem com Docker, conforme o [guia de implantação](docs/implantacao.md).
 
@@ -61,7 +64,8 @@ sistema-vacinacao/
 ├── docker-compose.yml        # banco, backend e frontend em containers
 ├── docs/
 ├── backend/     # Django + DRF: apps usuarios e vacinacao; Dockerfile da API
-└── frontend/    # React + Vite: Início, Agendas, Pacientes, Vacinas, Estoque e Alergias; Dockerfile com Nginx
+├── frontend/    # React + Vite: Início, Agendas, Pacientes, Vacinas, Estoque e Alergias; Dockerfile com Nginx
+└── telegram-chatbot/  # Bot do Telegram (python-telegram-bot), que usa a API do backend
 ```
 
 ## Funcionalidades da API
@@ -81,7 +85,7 @@ sistema-vacinacao/
 
 A API implementa os itens 1 a 6. O estoque de vacinas está [especificado](docs/estoque-e-regras-agendamento.md) e implementado: controle por lotes e validade, reserva no agendamento e escolha automática do lote na aplicação, pela API e pelas telas. A proposta permanece candidata à funcionalidade adicional do Item 7, conforme decisão pendente D01.
 
-**Escopo atual (23/11/2026):** por decisão do responsável, os próximos passos são o estoque por lotes com validade e reservas e a integração com o Telegram para o próprio paciente agendar vacinação. Foram retiradas da proposta a regra adicional de reaplicação e a lista de espera. A geração automática de doses continua usando os campos existentes `doses`, `periodicidade` e `intervalo`. As demais funcionalidades do SIGV, listadas no [planejamento](docs/planejamento.md), ficam como referência e não serão iniciadas sem nova decisão. O frontend oferece as quatro telas essenciais, com a listagem na página e o cadastro e a consulta em telas próprias, sem edição, além de tela de login dos operadores, menu lateral e uma página Início com resumo e calendário, solicitados pelo responsável.
+**Escopo atual:** por decisão do responsável, o desenvolvimento se limita aos itens 1 a 6 e a essa proposta. Em 24/11/2026, o responsável incluiu no escopo as contas de acesso (perfis Paciente, Gestor e Administrador), o CPF do paciente e um chatbot do Telegram para consultar, agendar e cancelar agendamentos, na pasta `telegram-chatbot/`. Essa ampliação está [especificada](docs/contas-e-telegram.md) e não é a funcionalidade do Item 7. As contas, o CPF, os endpoints do bot e o próprio bot já foram implementados, inclusive no Docker Compose e no CI/CD. As demais funcionalidades do SIGV, listadas no [planejamento](docs/planejamento.md), ficam como referência e não serão iniciadas sem nova decisão. O frontend oferece as quatro telas essenciais, com cadastro e listagem na mesma tela, sem login ou edição. Por solicitação do responsável, também há menu lateral e uma página Início com resumo e calendário de prévia dos agendamentos.
 
 Os detalhes e as regras completas estão no [enunciado](docs/instrucoes-projeto.md).
 
@@ -102,7 +106,7 @@ O `createsuperuser` cria a conta de operador usada para entrar na plataforma; ba
 Para testar sem criar ou acessar bancos PostgreSQL:
 
 ```bash
-python manage.py test config usuarios vacinacao --settings=config.test_settings
+python manage.py test config usuarios vacinacao contas bot --settings=config.test_settings
 ```
 
 Os testes usam SQLite em memória. O pipeline de CI executa os mesmos testes também em um PostgreSQL real.
@@ -126,6 +130,10 @@ npm test
 npm run build
 ```
 
+### Chatbot do Telegram
+
+Com o backend em execução, siga o [manual do bot](docs/telegram-chatbot.md) para criar o bot no @BotFather, configurar o `.env` e executá-lo em `telegram-chatbot/` com `python bot.py`. A mesma `BOT_API_KEY` precisa estar no `backend/.env`.
+
 ### Sistema completo com Docker
 
 Para executar banco, API e frontend juntos, como na implantação, na raiz do repositório:
@@ -135,11 +143,11 @@ cp .env.example .env    # preencha DJANGO_SECRET_KEY e DB_PASSWORD
 docker compose up -d --build
 ```
 
-Abra `http://localhost:8080`. Detalhes, variáveis e o passo a passo do deploy estão no [guia de implantação](docs/implantacao.md).
+Abra `http://localhost:8080`. O bot do Telegram é opcional e só é iniciado com `COMPOSE_PROFILES=telegram` no `.env` ([como configurar](docs/implantacao.md#bot-do-telegram)). Detalhes, variáveis e o passo a passo do deploy estão no [guia de implantação](docs/implantacao.md).
 
 ## CI/CD
 
-A cada pull request e push nas branches `main` e `develop`, o GitHub Actions executa os testes do backend (SQLite e PostgreSQL), os testes e o build do frontend e a construção das imagens Docker. Na `main`, também publica as imagens no GitHub Container Registry e aciona o deploy, quando a hospedagem estiver configurada. Veja o [guia de implantação](docs/implantacao.md#2-pipeline-de-cicd).
+A cada pull request e push nas branches `main` e `develop`, o GitHub Actions executa os testes do backend (SQLite e PostgreSQL), os testes e o build do frontend, os testes do bot do Telegram e a construção das imagens Docker. Na `main`, também publica as imagens no GitHub Container Registry e aciona o deploy, quando a hospedagem estiver configurada. Veja o [guia de implantação](docs/implantacao.md#2-pipeline-de-cicd).
 
 O workflow também envia a análise estática do backend e do frontend ao SonarQube Cloud, usando o secret `SONAR_TOKEN`. O job de análise aguarda os testes e o build e importa os relatórios de cobertura gerados com Coverage.py e Vitest. PRs de forks não executam esse job por não receberem o secret. A configuração e o roteiro para registrar as evidências estão no [guia de análise estática](docs/analise-estatica.md).
 

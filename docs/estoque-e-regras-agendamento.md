@@ -10,7 +10,11 @@ O estoque só diminui quando a aplicação é confirmada. Nesse momento, o siste
 
 Esta especificação trata somente do estoque e de sua verificação no agendamento. A integração com o Telegram para o próprio paciente agendar também foi solicitada em 23/11/2026 e está registrada no [planejamento](planejamento.md). Unidades de saúde, movimentações e perdas, alertas configuráveis, avisos automáticos, escolha manual ou edição de lotes e remarcação continuam fora desta proposta.
 
-O estoque permanece candidato à funcionalidade adicional do **Item 7** do [enunciado](instrucoes-projeto.md), conforme D01. Se escolhido, este documento serve de base para o PDF exigido pelo item.
+**Escopo fechado (17/11/2026):** por decisão do responsável, o escopo atual se limita ao que está neste documento. Ficam **fora** dele, mesmo quando citados como possibilidade futura: unidades de saúde, movimentações e perdas de estoque, alertas e prazos configuráveis de validade, avisos automáticos aos pacientes (Telegram ou outros), escolha manual do lote, edição de lotes, remarcação de agendas, autenticação e as demais funcionalidades do documento do SIGV. Qualquer acréscimo exige nova decisão do responsável.
+
+**Ampliação (24/11/2026):** por nova decisão do responsável, as contas de acesso com autenticação e o chatbot do Telegram para consultar, agendar e cancelar agendamentos passaram a fazer parte do escopo, conforme [contas-e-telegram.md](contas-e-telegram.md). Os avisos automáticos aos pacientes continuam fora. Essa ampliação não altera as regras deste documento.
+
+Este documento detalha as regras de negócio, o impacto no banco de dados, na API e nas telas, e os testes previstos. Se a sugestão for adotada como a funcionalidade adicional do **Item 7** do [enunciado](instrucoes-projeto.md) (decisão D01), ele serve de base para o PDF exigido pelo item.
 
 ## 1. Como funciona hoje
 
@@ -47,7 +51,7 @@ Ao receber um novo agendamento, o backend executa as verificações nesta ordem 
 
 Se qualquer verificação falhar, nenhuma agenda é criada. As verificações e a criação ocorrem na mesma transação que já existe em `criar_agendas`. Para evitar que dois agendamentos simultâneos usem a mesma última dose, a verificação do estoque bloqueia os lotes da vacina até o fim da transação (`select_for_update`). Um segundo agendamento da mesma vacina espera o primeiro terminar e só então confere o estoque, já com as novas reservas.
 
-O cálculo fica na função `calcular_estoque(vacina, data)` de `vacinacao/services.py`, que devolve `estoque_lotes`, `doses_reservadas` e `estoque_disponivel`. Ela é usada no agendamento e nas respostas de vacina e pode ser reutilizada pela baixa (#13) e pelo agendamento via Telegram (#17).
+O cálculo fica na função `calcular_estoque(vacina, data)` de `vacinacao/services.py`, que devolve `estoque_lotes`, `doses_reservadas` e `estoque_disponivel`. Ela é usada no agendamento e nas respostas de vacina. O agendamento pelo Telegram (#17) chama o mesmo `criar_agendas` e, portanto, segue as mesmas verificações; o bot também usa o estoque disponível para marcar as vacinas indisponíveis ([RC13](contas-e-telegram.md)).
 
 ## 4. Exemplos
 

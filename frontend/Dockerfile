@@ -22,8 +22,13 @@ FROM nginx:1.27-alpine
 
 # PORT pode ser definida pela hospedagem.
 # API_UPSTREAM é o endereço interno ou público do backend, sem barra final.
+# BOT_UPSTREAM é o endereço do bot do Telegram, usado somente no modo webhook.
+# NGINX_ENTRYPOINT_LOCAL_RESOLVERS faz a imagem preencher NGINX_LOCAL_RESOLVERS
+# com o DNS do container, usado para encontrar o bot.
 ENV PORT=80 \
-    API_UPSTREAM=http://backend:8000
+    API_UPSTREAM=http://backend:8000 \
+    BOT_UPSTREAM=http://telegram-bot:8080 \
+    NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
 
 COPY nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
