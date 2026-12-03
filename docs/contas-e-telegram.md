@@ -1,6 +1,6 @@
 # Contas de acesso e chatbot do Telegram
 
-> **Situação:** em implementação. A etapa 1 (contas e CPF no backend) foi concluída em 24/11/2026, e as etapas 2 (API do bot), 3 (CPF no frontend), 4 (bot, com manual em [telegram-chatbot.md](telegram-chatbot.md)) e 5 (Docker, Nginx e CI/CD) em 27/11/2026; a etapa 6 da [seção 8](#8-etapas-de-implementação) ainda não foram implementadas. As decisões em aberto estão na seção [9](#9-decisões-e-recomendações).
+> **Situação:** implementado. O uso do bot está descrito no [manual do chatbot](telegram-chatbot.md). Em 02/12/2026, as telas web e toda a API também passaram a exigir login, conforme o [manual do backend](backend.md#login-dos-operadores).
 
 Em 24/11/2026, o responsável pelo projeto ampliou o escopo com um **chatbot do Telegram**, pelo qual os pacientes consultam, agendam e cancelam seus agendamentos. Para que o bot só mostre e altere os dados de quem tem permissão, o sistema passa a ter **contas de acesso** com senha. Essa ampliação não altera o enunciado original nem o Item 7, que continua reservado ao [estoque](estoque-e-regras-agendamento.md).
 
@@ -14,15 +14,15 @@ Decisões do responsável, todas de 24/11/2026:
 - O próprio paciente cria a sua conta pelo bot.
 - No bot, **cancelar um agendamento cancela todas as doses Agendado do mesmo esquema**. Só podem ser canceladas agendas com situação Agendado.
 - O bot recebe as mensagens por **webhook** em produção e por **long polling** no desenvolvimento local. O modo é escolhido por variável de ambiente.
-- A implementação é feita em duas fases. Na **Fase A**, entram as contas e o bot, que usa endpoints próprios e protegidos, e as telas web continuam como hoje, sem login. Na **Fase B**, ainda fora do escopo, entram o login no frontend e o fechamento de toda a API.
+- A implementação é feita em duas fases. Na **Fase A**, entram as contas e o bot, que usa endpoints próprios e protegidos, e as telas web continuam como hoje, sem login. Na **Fase B**, entram o login no frontend e o fechamento de toda a API, feitos em 02/12/2026 (issue #39).
 
 O código do bot fica na pasta `telegram-chatbot/`, na raiz do repositório.
 
-## 1. Como funciona hoje
+## 1. Como funcionava antes
 
-- A tabela `usuarios` do MER representa os **pacientes**, sem CPF e sem senha.
-- Não há contas de acesso. A API aceita qualquer requisição (`AllowAny`), e `django.contrib.auth` não está instalado.
-- A baixa (`POST /api/agendas/{id}/baixa/`) altera uma agenda por vez.
+- A tabela `usuarios` do MER representava os **pacientes**, sem CPF e sem senha.
+- Não havia contas de acesso, e a API aceitava qualquer requisição.
+- A baixa (`POST /api/agendas/{id}/baixa/`) alterava uma agenda por vez, o que continua valendo.
 
 ## 2. Nomes adotados
 

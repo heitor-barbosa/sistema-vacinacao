@@ -1,0 +1,330 @@
+% Para gerar o PDF, envie esta pasta inteira ao Overleaf ou execute: pdflatex (duas vezes).
+\documentclass[12pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[brazilian]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs,longtable,array,calc}
+\usepackage{float}
+\usepackage{etoolbox}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\setlength{\emergencystretch}{3em}
+\renewcommand{\arraystretch}{1.2}
+\setcounter{secnumdepth}{0}
+\floatplacement{figure}{H}
+\setkeys{Gin}{width=0.85\textwidth}
+\AtBeginEnvironment{longtable}{\small}
+\AtBeginEnvironment{verbatim}{\footnotesize}
+\newcounter{none}
+\providecommand{\tightlist}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\providecommand{\pandocbounded}[1]{#1}
+
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  {\large Universidade Federal de Goiás\\ Instituto de Informática\\ Engenharia de Software\par}
+  \vfill
+  {\Huge\bfseries SIGV\par}
+  \vspace{0.5em}
+  {\Large Sistema Inteligente de Gestão da Vacinação\par}
+  \vspace{2em}
+  {\Large\bfseries Relatório de manutenção\par}
+  \vspace{0.5em}
+  {\large Manutenção de Software --- 2026/2\par}
+  \vfill
+  {\large Brenner Rodrigues\\ Davi Augusto\\ Gabriel Tessarolo Helmer\\ Heitor Barbosa Souza\par}
+  \vspace{2em}
+  {\large Professor: Jacson Rodrigues Barbosa\par}
+  \vspace{2em}
+  \url{https://github.com/heitor-barbosa/sistema-vacinacao}
+  \vfill
+  {\large Dezembro de 2026\par}
+\end{titlepage}
+
+\section{Introdução}\label{introduuxe7uxe3o}
+
+O SIGV (Sistema Inteligente de Gestão da Vacinação) agenda vacinas e controla o estoque de doses. Ele tem uma API em Django, uma interface em React, um banco PostgreSQL e um bot do Telegram.
+
+Este relatório mostra o que o grupo fez para que o sistema seja fácil de entender, corrigir e evoluir:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Indicador
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Resultado
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Dívidas técnicas encontradas na leitura do código & 7, todas resolvidas \\
+Achados da análise estática & De 17 para 2 \\
+Testes automáticos & 149 \\
+Cobertura de testes & 91,4\% \\
+Código duplicado & 1,1\% \\
+Nota de manutenibilidade no SonarQube & A, a melhor possível \\
+\end{longtable}
+}
+
+\section{Tipos de manutenção realizados}\label{tipos-de-manutenuxe7uxe3o-realizados}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.1935}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.3226}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 4\tabcolsep) * \real{0.4839}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Tipo
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+O que significa
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Exemplo no projeto
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Corretiva & Corrigir defeitos & Teste do calendário que falhava no último dia do mês (\href{https://github.com/heitor-barbosa/sistema-vacinacao/pull/22}{PR \#22}) \\
+Adaptativa & Ajustar a um novo ambiente & Execução em containers Docker, para funcionar em diferentes hospedagens (\href{https://github.com/heitor-barbosa/sistema-vacinacao/pull/6}{PR \#6}) \\
+Perfectiva & Melhorar ou ampliar funções & Controle de estoque por lotes (\href{https://github.com/heitor-barbosa/sistema-vacinacao/pull/21}{PR \#21}) e bot do Telegram (\href{https://github.com/heitor-barbosa/sistema-vacinacao/pull/41}{PR \#41}) \\
+Preventiva & Evitar problemas futuros & Refatoração das regras de agendamento (\href{https://github.com/heitor-barbosa/sistema-vacinacao/pull/43}{PR \#43}) \\
+\end{longtable}
+}
+
+\section{Leitura de código}\label{leitura-de-cuxf3digo}
+
+Antes de alterar o código, o grupo leu o arquivo mais importante do sistema, \texttt{backend/vacinacao/services.py}, que reúne as regras de agendamento e estoque. Foram usadas duas técnicas:
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Abstração passo a passo:} descrever o que cada bloco faz e comparar com a regra documentada.
+\item
+  \textbf{Checklist:} avaliar nomes, tratamento de erros, acoplamento, desempenho e testes.
+\end{itemize}
+
+A leitura encontrou sete dívidas técnicas, que orientaram a refatoração.
+
+\section{Refatoração}\label{refatorauxe7uxe3o}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Dívida encontrada
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Técnica aplicada
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+A listagem de vacinas fazia duas consultas SQL por vacina & Consulta agregada: agora são duas no total \\
+As regras de negócio dependiam do framework HTTP & Separação de camadas, com exceções próprias \\
+Valores soltos no código & Constantes com nome (\emph{Replace Magic Literal}) \\
+Bloqueio dos lotes pouco legível & Extração de função (\emph{Extract Function}) \\
+A causa original dos erros de data era perdida & Encadeamento de exceções \\
+Cada dose era gravada em um comando separado & Gravação em lote \\
+Agendas antigas reservavam doses para sempre & Nova regra de não comparecimento \\
+\end{longtable}
+}
+
+\subsection{Exemplo: separação de camadas}\label{exemplo-separauxe7uxe3o-de-camadas}
+
+Antes, a regra de negócio conhecia detalhes da resposta HTTP:
+
+\begin{verbatim}
+class VacinaIndisponivel(APIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_code = "vacina_indisponivel"
+\end{verbatim}
+
+Depois, ela só informa o problema. A conversão para HTTP fica em outro arquivo, \texttt{erros\_api.py}:
+
+\begin{verbatim}
+class VacinaIndisponivel(Exception):
+    pass
+\end{verbatim}
+
+Assim, a regra pode ser usada fora da API, e uma mudança nas respostas não afeta o agendamento.
+
+\section{Código limpo}\label{cuxf3digo-limpo}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Cada arquivo tem uma responsabilidade:} \texttt{models.py} descreve os dados, \texttt{serializers.py} valida, \texttt{services.py} aplica as regras e \texttt{views.py} responde às requisições.
+\item
+  \textbf{Os nomes explicam a intenção:} por exemplo, \texttt{calcular\_estoque}, \texttt{bloquear\_lotes} e \texttt{dar\_baixa}.
+\item
+  \textbf{As funções são pequenas:} a complexidade ciclomática média é de 1,7 por função, segundo o SonarQube.
+\item
+  \textbf{Os comentários explicam o motivo,} e não o que a linha faz. Muitos citam o código da regra de negócio, como RN06, que está descrita na documentação.
+\item
+  \textbf{As situações são enumerações,} e não textos repetidos pelo código.
+\item
+  \textbf{O código é simples por regra:} o arquivo \texttt{AGENTS.md} pede a solução mais simples e proíbe abstrações sem necessidade.
+\end{itemize}
+
+\section{Testes automáticos}\label{testes-automuxe1ticos}
+
+Os testes permitem alterar o código e descobrir rapidamente se algo quebrou.
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lr@{}}
+\toprule\noalign{}
+Parte do sistema & Testes \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Backend & 101 \\
+Frontend & 37 \\
+Bot do Telegram & 11 \\
+\textbf{Total} & \textbf{149} \\
+\end{longtable}
+}
+
+Eles cobrem até duas pessoas agendando a última dose ao mesmo tempo.
+
+\section{Análise estática}\label{anuxe1lise-estuxe1tica}
+
+O SonarQube Cloud analisa o código a cada push. Efeito das correções:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lrr@{}}
+\toprule\noalign{}
+Indicador & Antes & Depois \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Code smells & 6 & \textbf{0} \\
+Bugs & 6 & \textbf{0} \\
+Vulnerabilidades & 5 & \textbf{2} \\
+\textbf{Total de achados} & \textbf{17} & \textbf{2} \\
+Dívida técnica estimada & 30 min & \textbf{0 min} \\
+\end{longtable}
+}
+
+\section{Ferramentas}\label{ferramentas}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}ll@{}}
+\toprule\noalign{}
+Ferramenta & Como ajuda na manutenção \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+Git e GitHub & Guardam o histórico e permitem desfazer mudanças \\
+GitHub Actions & Executa os testes e a análise a cada push \\
+SonarQube Cloud & Aponta bugs, vulnerabilidades e dívida técnica \\
+Coverage.py e Vitest & Mostram o que os testes ainda não cobrem \\
+Migrations do Django & Registram cada mudança na estrutura do banco \\
+Docker & Faz o sistema rodar da mesma forma em qualquer computador \\
+Prometheus e Grafana & Mostram qual parte do sistema está lenta \\
+\end{longtable}
+}
+
+\section{Documentação}\label{documentauxe7uxe3o}
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}
+  >{\raggedright\arraybackslash}p{(\linewidth - 2\tabcolsep) * \real{0.5000}}@{}}
+\toprule\noalign{}
+\begin{minipage}[b]{\linewidth}\raggedright
+Documento
+\end{minipage} & \begin{minipage}[b]{\linewidth}\raggedright
+Para que serve
+\end{minipage} \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{README.md} & Visão geral e execução \\
+\texttt{docs/backend.md} e \texttt{docs/frontend.md} & Instalação e funcionamento de cada parte \\
+\texttt{docs/modelo-dados.md} & Tabelas e justificativa de cada mudança \\
+\texttt{docs/estoque-e-regras-agendamento.md} & Regras de negócio numeradas \\
+\texttt{docs/planejamento.md} & Decisões tomadas, com data e motivo \\
+\texttt{docs/implantacao.md} & Implantação e pipeline \\
+\texttt{AGENTS.md} & Padrões de código do projeto \\
+\end{longtable}
+}
+
+\section{Boas práticas de trabalho}\label{boas-pruxe1ticas-de-trabalho}
+
+\begin{itemize}
+\tightlist
+\item
+  \textbf{Issues} registram o que precisa ser feito e quem é o responsável.
+\item
+  \textbf{Branches e pull requests} separam cada mudança e permitem a revisão do grupo.
+\item
+  \textbf{Um modelo de pull request} pede o motivo da mudança e como ela foi verificada.
+\item
+  \textbf{Commits padronizados} (\emph{Conventional Commits}) indicam o tipo da mudança, como \texttt{feat}, \texttt{fix} ou \texttt{refactor}.
+\item
+  \textbf{Tags de versão} (\texttt{v1.0.0} e \texttt{v2.0.0}) marcam estados conhecidos do sistema.
+\item
+  \textbf{Dependências com versão fixa} evitam que uma atualização externa quebre o sistema.
+\end{itemize}
+
+\section{Como fazer uma alteração no futuro}\label{como-fazer-uma-alterauxe7uxe3o-no-futuro}
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Crie uma issue e uma branch para a mudança.
+\item
+  Leia a regra correspondente em \texttt{docs/}.
+\item
+  Altere o código e crie um teste para o novo comportamento.
+\item
+  Se mudar uma tabela, gere a migration com \texttt{python\ manage.py\ makemigrations}.
+\item
+  Execute os testes.
+\item
+  Atualize a documentação e abra uma pull request.
+\item
+  Faça o merge somente depois que a pipeline passar.
+\end{enumerate}
+
+\section{Pendências conhecidas}\label{penduxeancias-conhecidas}
+
+Registrar o que falta também facilita a manutenção:
+
+\begin{itemize}
+\tightlist
+\item
+  Tratar os dois alertas de segurança restantes no SonarQube.
+\item
+  Remover uma rota de login duplicada na API.
+\item
+  Incluir o bot do Telegram na análise estática.
+\item
+  Impedir o merge quando a pipeline falhar, com a proteção das branches no GitHub.
+\end{itemize}
+
+\section{Conclusão}\label{conclusuxe3o}
+
+O trabalho começou pela leitura do código e terminou com o código medido, testado e documentado. As sete dívidas encontradas foram resolvidas, e os achados da análise estática caíram de 17 para 2. Quem assumir o projeto terá testes para alterar com segurança e documentação para entender o motivo de cada regra.
+
+\end{document}

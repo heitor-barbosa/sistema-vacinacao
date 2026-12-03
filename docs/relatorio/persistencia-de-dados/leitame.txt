@@ -1,0 +1,98 @@
+SIGV - SISTEMA INTELIGENTE DE GESTÃO DA VACINAÇÃO
+Manual de instalação, configuração e execução
+
+Disciplina: Software para Persistência de Dados
+Professor: Elias Batista
+Grupo: Brenner Rodrigues, Davi Augusto, Gabriel Tessarolo Helmer e Heitor Barbosa Souza
+Código: https://github.com/heitor-barbosa/sistema-vacinacao
+
+
+TECNOLOGIAS
+- Backend: Python, Django e Django REST Framework
+- Persistência: Django ORM com PostgreSQL
+- Frontend: React
+
+Há duas formas de executar. A opção 1 é a mais simples.
+
+
+OPÇÃO 1 - COM DOCKER
+
+Requisito: Docker Desktop instalado e aberto.
+
+1. Baixe o projeto e entre na pasta:
+   git clone https://github.com/heitor-barbosa/sistema-vacinacao.git
+   cd sistema-vacinacao
+
+2. Crie o arquivo de configuração. Para um teste local, não é preciso alterar nada nele.
+   Windows (PowerShell):  Copy-Item .env.example .env
+   Linux ou macOS:        cp .env.example .env
+
+3. Inicie o sistema. A primeira vez demora alguns minutos:
+   docker compose up -d --build
+
+4. Crie a conta de acesso. O comando pede CPF, nome e senha:
+   docker compose exec backend python manage.py createsuperuser
+
+   Use um CPF válido, só com números. Exemplo: 52998224725
+   A senha deve ter pelo menos 8 caracteres e não aparece durante a digitação.
+
+5. Abra http://localhost:8080 e entre com o CPF e a senha.
+
+Para parar o sistema: docker compose down
+
+
+OPÇÃO 2 - SEM DOCKER
+
+Requisitos: Python 3.12, Node.js 22.12 ou superior e PostgreSQL 14 ou superior.
+
+1. Baixe o projeto, como no passo 1 da opção 1.
+
+2. Crie no PostgreSQL um banco chamado vacinacao:
+   CREATE DATABASE vacinacao;
+
+3. Instale o backend. Na pasta do projeto:
+
+   Windows (PowerShell):
+   cd backend
+   python -m venv .venv
+   .venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   Copy-Item .env.example .env
+
+   Linux ou macOS:
+   cd backend
+   python3 -m venv .venv
+   source .venv/bin/activate
+   pip install -r requirements.txt
+   cp .env.example .env
+
+4. Abra o arquivo backend/.env e preencha DB_USER e DB_PASSWORD com o usuário e a senha
+   do seu PostgreSQL.
+
+5. Crie as tabelas e a conta de acesso, e inicie o backend:
+   python manage.py migrate
+   python manage.py createsuperuser
+   python manage.py runserver
+
+6. Em outro terminal, na pasta do projeto, inicie o frontend:
+   cd frontend
+   npm ci
+   npm run dev
+
+7. Abra http://127.0.0.1:5173 e entre com o CPF e a senha.
+
+
+PRIMEIRO USO
+
+1. Cadastre as alergias, se houver, e depois um paciente.
+2. Cadastre uma vacina.
+3. Em Estoque, cadastre um lote da vacina. Sem estoque, o agendamento é recusado.
+4. Em Agendas, clique em Novo agendamento. O sistema cria todas as doses.
+
+
+PROBLEMAS COMUNS
+
+- "Vacina indisponível": cadastre um lote com doses suficientes para todo o esquema da vacina.
+- Erro de conexão com o banco: confira se o PostgreSQL está ligado e se os dados do
+  arquivo backend/.env estão corretos.
+- Porta 8080 em uso: altere APP_PORT no arquivo .env da raiz do projeto e repita o passo 3 da opção 1.
