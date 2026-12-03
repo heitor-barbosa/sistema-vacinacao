@@ -157,7 +157,7 @@ Abra `http://localhost:8080`. O bot do Telegram é opcional e só é iniciado co
 
 ## CI/CD
 
-A cada pull request e push nas branches `main` e `develop`, o GitHub Actions executa os testes do backend (SQLite e PostgreSQL), os testes e o build do frontend, os testes do bot do Telegram e a construção das imagens Docker. Na `main`, também publica as imagens no GitHub Container Registry e aciona o deploy, quando a hospedagem estiver configurada. Veja o [guia de implantação](docs/implantacao.md#2-pipeline-de-cicd).
+A cada push, em qualquer branch, e a cada pull request para `main` ou `develop`, o GitHub Actions executa os testes do backend (SQLite e PostgreSQL), os testes e o build do frontend, os testes do bot do Telegram e a construção das imagens Docker. Na `main`, também publica as imagens no GitHub Container Registry e aciona o deploy, quando a hospedagem estiver configurada. Veja o [guia de implantação](docs/implantacao.md#2-pipeline-de-cicd).
 
 O workflow também envia a análise estática do backend e do frontend ao SonarQube Cloud, usando o secret `SONAR_TOKEN`. O job de análise aguarda os testes e o build e importa os relatórios de cobertura gerados com Coverage.py e Vitest. PRs de forks não executam esse job por não receberem o secret. A configuração e o roteiro para registrar as evidências estão no [guia de análise estática](docs/evidencias/3/analise-estatica.md).
 
