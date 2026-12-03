@@ -4,8 +4,6 @@ from dateutil.relativedelta import relativedelta
 from django.db import transaction
 from django.db.models import F, Q, Sum
 from django.utils import timezone
-from rest_framework import status
-from rest_framework.exceptions import APIException, ValidationError
 
 from .models import Agenda, Lote, Vacina
 
@@ -13,9 +11,14 @@ from .models import Agenda, Lote, Vacina
 TOLERANCIA_COMPARECIMENTO = timedelta(minutes=30)
 
 
-class VacinaIndisponivel(APIException):
-    status_code = status.HTTP_409_CONFLICT
-    default_code = "vacina_indisponivel"
+class VacinaIndisponivel(Exception):
+    pass
+
+
+class AgendaInvalida(Exception):
+    def __init__(self, mensagem, campo="detail"):
+        super().__init__(mensagem)
+        self.campo = campo
 
 
 def cancelar_agendas_sem_comparecimento():
@@ -61,18 +64,22 @@ def calcular_datas_das_doses(vacina, data):
             datas.append(data + relativedelta(**{
                 unidades[vacina.periodicidade]: indice * vacina.intervalo
             }))
-        except (ValueError, OverflowError):
-            raise ValidationError({"data": "As doses ultrapassam o limite de datas permitido."})
+        except (ValueError, OverflowError) as erro:
+            raise AgendaInvalida("As doses ultrapassam o limite de datas permitido.", campo="data") from erro
     return datas
+
+
+def bloquear_lotes(vacina):
+    # Bloqueia os lotes da vacina até o fim da transação. Assim, agendamentos simultâneos
+    # da mesma vacina são feitos um de cada vez e não reservam as mesmas doses.
+    list(Lote.objects.select_for_update().filter(vacina=vacina))
 
 
 @transaction.atomic
 def criar_agendas(*, usuario, vacina, data, hora, observacoes=""):
     datas = calcular_datas_das_doses(vacina, data)
 
-    # Bloqueia os lotes da vacina até o fim da transação. Assim, agendamentos simultâneos
-    # da mesma vacina são feitos um de cada vez e não reservam as mesmas doses.
-    list(Lote.objects.select_for_update().filter(vacina=vacina))
+    bloquear_lotes(vacina)
     cancelar_agendas_sem_comparecimento()
 
     # O estoque disponível na data da primeira dose precisa cobrir todas as doses (RN05, D14 e D24).
@@ -84,12 +91,12 @@ def criar_agendas(*, usuario, vacina, data, hora, observacoes=""):
         )
 
     agendas = []
-    for indice, data_dose in enumerate(datas):
-        agendas.append(Agenda.objects.create(
+    for dose, data_dose in enumerate(datas, start=1):
+        agendas.append(Agenda(
             usuario=usuario, vacina=vacina, data=data_dose, hora=hora,
-            dose=indice + 1, observacoes=observacoes,
+            dose=dose, observacoes=observacoes,
         ))
-    return agendas
+    return Agenda.objects.bulk_create(agendas)
 
 
 def consumir_lote(vacina, data):
@@ -101,10 +108,10 @@ def consumir_lote(vacina, data):
     lote = lotes_com_doses.order_by("validade", "id").first()
     if lote is None:
         # Sem lote válido, a baixa é recusada e a agenda continua Agendado (D19).
-        raise ValidationError({
-            "detail": f"Não há lote válido da vacina {vacina.titulo} em estoque. "
-            "A aplicação não foi registrada.",
-        })
+        raise AgendaInvalida(
+            f"Não há lote válido da vacina {vacina.titulo} em estoque. "
+            "A aplicação não foi registrada."
+        )
 
     lote.quantidade -= 1
     lote.save(update_fields=["quantidade"])
@@ -119,7 +126,7 @@ def dar_baixa(agenda, situacao):
     # Bloqueia a agenda e relê sua situação: duas baixas da mesma agenda não descontam o estoque duas vezes.
     agenda = Agenda.objects.select_for_update().get(pk=agenda.pk)
     if agenda.situacao != Agenda.Situacao.AGENDADO:
-        raise ValidationError({"detail": "Somente agendas com situação Agendado podem receber baixa."})
+        raise AgendaInvalida("Somente agendas com situação Agendado podem receber baixa.")
 
     hoje = timezone.localdate()
     if situacao == Agenda.Situacao.REALIZADO:

@@ -71,6 +71,21 @@ class VacinacaoAPITests(APITestCase):
         self.assertEqual(len(self.client.get("/api/vacinas/").data), 2)
         self.assertEqual(self.client.delete(url).status_code, 204)
 
+    def test_listagem_calcula_estoque_sem_consultas_por_vacina(self):
+        self.agendar()
+        self.agendar()
+        Lote.objects.create(vacina=self.vacina, numero="L-2", fabricante="B",
+                            validade=date(9999, 12, 31), quantidade=5)
+        Vacina.objects.create(titulo="Outra", doses=1)
+        # Uma atualização de faltas (RN21) e uma consulta para todas as vacinas.
+        with self.assertNumQueries(2):
+            resposta = self.client.get("/api/vacinas/")
+        outra, vacina = resposta.data
+        self.assertEqual(outra["estoque_disponivel"], 0)
+        self.assertEqual(vacina["estoque_lotes"], 1005)
+        self.assertEqual(vacina["doses_reservadas"], 2)
+        self.assertEqual(vacina["estoque_disponivel"], 1003)
+
     def test_vacina_dose_unica_dispensa_intervalo_e_periodicidade(self):
         response = self.client.post("/api/vacinas/", {"titulo": "Única", "doses": 1}, format="json")
         self.assertEqual(response.status_code, 201)
