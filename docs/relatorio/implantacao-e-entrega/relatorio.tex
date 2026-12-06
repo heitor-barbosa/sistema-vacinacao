@@ -1,4 +1,4 @@
-% Para gerar o PDF, envie esta pasta inteira ao Overleaf ou execute: pdflatex relatorio.tex (duas vezes).
+% Execute pdflatex relatorio.tex duas vezes nesta pasta, mantendo a estrutura de docs/.
 \documentclass[12pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -146,11 +146,19 @@ A pipeline usa o GitHub Actions e é executada a cada push, em qualquer branch, 
 
 \textbf{Método escolhido:} Entrega Contínua. Cada versão aprovada na \texttt{main} gera imagens Docker prontas para implantar. O Docker foi usado para que o sistema rode da mesma forma em qualquer ambiente.
 
-\imagem{pipeline-push.png}{Pipeline executada por um push fora da main e da develop}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.71\textwidth]{pipeline-push.png}
+  \caption{Pipeline executada por um push fora da main e da develop}
+\end{figure}
 
-\textbf{Subida da aplicação:} a hospedagem escolhida é a AWS.
+\textbf{Aplicação em produção na AWS:} \url{https://sigv-vacinacao.duckdns.org/}.
 
-\fcolorbox{red}{white}{\parbox{0.95\textwidth}{\textbf{[PREENCHER]} Endereço público da aplicação, print do sistema no ar e print do job Deploy.}}
+\noindent\begin{minipage}{\textwidth}
+  \centering
+  \includegraphics[width=0.80\textwidth]{../../evidencias/4/prod.png}\par
+  \small Painel inicial do SIGV no endereço de produção.
+\end{minipage}
 
 \newpage
 \section*{Etapa 5 --- Refatoração}

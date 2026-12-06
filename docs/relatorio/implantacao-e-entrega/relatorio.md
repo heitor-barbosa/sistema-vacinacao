@@ -76,9 +76,9 @@ A pipeline usa o GitHub Actions e é executada a cada push, em qualquer branch, 
 
 ![Pipeline executada por um push fora da main e da develop](imagens/pipeline-push.png)
 
-**Subida da aplicação:** a hospedagem escolhida é a AWS.
+**Aplicação em produção na AWS:** <https://sigv-vacinacao.duckdns.org/>.
 
-> **[PREENCHER]** Endereço público da aplicação, print do sistema no ar e print do job Deploy.
+![Painel inicial do SIGV no endereço de produção](../../evidencias/4/prod.png)
 
 ## Etapa 5 — Refatoração
 
