@@ -3,12 +3,18 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 from django.conf import settings
+from django.middleware.csrf import get_token, rotate_token
+from django.utils.decorators import method_decorator
+from django.views.decorators.cache import never_cache
 from rest_framework import generics, status
+from rest_framework.authentication import SessionAuthentication
 from rest_framework.authtoken.models import Token
 from rest_framework.authtoken.views import ObtainAuthToken
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+
+from .autenticacao import AutenticacaoCookie, COOKIE_SESSAO
 
 URL_VERIFICACAO_TURNSTILE = "https://challenges.cloudflare.com/turnstile/v0/siteverify"
 
@@ -30,16 +36,46 @@ def captcha_valido(token):
 
 
 class LoginAPIView(ObtainAuthToken):
-    # Confere a verificação humana e depois usuário e senha; devolve o token usado nas demais requisições.
-    def post(self, request, *args, **kwargs):
+    def autenticar(self, request):
         if not captcha_valido(request.data.get("captcha")):
             raise ValidationError({"detail": "Não foi possível confirmar que você é humano. Refaça a verificação."})
 
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        conta = serializer.validated_data["user"]
+        return serializer.validated_data["user"]
+
+    def post(self, request, *args, **kwargs):
+        conta = self.autenticar(request)
         token, _ = Token.objects.get_or_create(user=conta)
         return Response({"token": token.key, "usuario": conta.get_username(), "perfil": conta.perfil})
+
+
+@method_decorator(never_cache, name="dispatch")
+class SessaoAPIView(LoginAPIView):
+    authentication_classes = [AutenticacaoCookie]
+
+    def get(self, request, *args, **kwargs):
+        conta = request.user
+        sessao = {"usuario": conta.get_username(), "perfil": conta.perfil} if conta.is_authenticated else None
+        return Response({"sessao": sessao, "csrf": get_token(request)})
+
+    def post(self, request, *args, **kwargs):
+        # A autenticação por cookie já confere CSRF quando há uma sessão válida.
+        if not request.user.is_authenticated:
+            SessionAuthentication().enforce_csrf(request)
+        conta = self.autenticar(request)
+        token, _ = Token.objects.get_or_create(user=conta)
+        rotate_token(request)
+        resposta = Response({
+            "sessao": {"usuario": conta.get_username(), "perfil": conta.perfil},
+            "csrf": get_token(request),
+        })
+        resposta.set_cookie(
+            COOKIE_SESSAO, token.key, max_age=settings.SESSION_COOKIE_AGE,
+            httponly=True, secure=settings.SESSION_COOKIE_SECURE,
+            samesite=settings.SESSION_COOKIE_SAMESITE, path="/api/",
+        )
+        return resposta
 
 
 class LogoutAPIView(generics.GenericAPIView):
@@ -49,4 +85,7 @@ class LogoutAPIView(generics.GenericAPIView):
 
     def post(self, request, *args, **kwargs):
         Token.objects.filter(user=request.user).delete()
-        return Response(status=status.HTTP_204_NO_CONTENT)
+        resposta = Response(status=status.HTTP_204_NO_CONTENT)
+        if COOKIE_SESSAO in request.COOKIES:
+            resposta.delete_cookie(COOKIE_SESSAO, path="/api/", samesite=settings.SESSION_COOKIE_SAMESITE)
+        return resposta

@@ -151,6 +151,9 @@ Os dados do PostgreSQL ficam no volume `dados-postgres` e são preservados entre
 | `PGSSLMODE` | Opcional. Use `require` se o PostgreSQL da hospedagem exigir SSL. É lida diretamente pelo driver do PostgreSQL. |
 | `TURNSTILE_SECRET_KEY` | Obrigatória. Secret Key do widget do Cloudflare Turnstile ("sou humano" no login). Sem ela, todo login é recusado. Nunca versionar. |
 | `CORS_ALLOWED_ORIGINS` | Necessária somente se o frontend acessar a API por outro domínio (ver [seção 5](#frontend-como-site-estático)). |
+| `CSRF_TRUSTED_ORIGINS` | Origens completas autorizadas a enviar operações que alteram dados. Na AWS, configure `https://sigv-vacinacao.duckdns.org`, inclusive se o proxy usar um endereço interno para a API. |
+| `DJANGO_COOKIE_SECURE` | Use `True` em produção com HTTPS. O valor padrão permite o Docker local por HTTP. |
+| `DJANGO_COOKIE_SAMESITE` | O padrão é `Lax`. Use `None` com cookies Secure quando a API e a interface estiverem em sites diferentes e o navegador aceitar cookies nesse contexto. |
 | `PORT` | Porta do Gunicorn. Padrão `8000`. Muitas hospedagens a definem automaticamente. |
 | `GUNICORN_WORKERS` | Quantidade de processos. Padrão `2`. |
 | `BOT_API_KEY` | Chave compartilhada com o bot. Vazia, os endpoints `/api/bot/` recusam todas as requisições. |
@@ -197,7 +200,7 @@ A partir daí, cada merge na `main` testa, publica as imagens e atualiza o siste
 
 ### Frontend como site estático
 
-Se a hospedagem servir o frontend como site estático, sem o container do Nginx, gere o build com o endereço completo da API (`VITE_API_URL=https://api.exemplo.com/api npm run build`) e acrescente o domínio do frontend a `CORS_ALLOWED_ORIGINS` no backend.
+Se a hospedagem servir o frontend como site estático, sem o container do Nginx, gere o build com o endereço completo da API (`VITE_API_URL=https://api.exemplo.com/api npm run build`) e acrescente a origem do frontend a `CORS_ALLOWED_ORIGINS` e `CSRF_TRUSTED_ORIGINS` no backend. Para o login por cookie, prefira hospedar frontend e API em subdomínios do mesmo site HTTPS.
 
 ### Visibilidade das imagens
 

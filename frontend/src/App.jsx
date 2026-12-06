@@ -28,22 +28,43 @@ const ICONES = {
 };
 
 export default function App() {
-  const [sessao, setSessao] = useState(lerSessao);
+  const [sessao, setSessao] = useState(undefined);
+  const [erroAoSair, setErroAoSair] = useState('');
 
-  // Quando a API recusa o token, o cliente encerra a sessão e o App volta ao login.
   useEffect(() => {
-    const voltarAoLogin = () => setSessao(null);
+    const controller = new AbortController();
+    const voltarAoLogin = () => {
+      setSessao(null);
+      setErroAoSair('');
+    };
     window.addEventListener('sessao-encerrada', voltarAoLogin);
-    return () => window.removeEventListener('sessao-encerrada', voltarAoLogin);
+    lerSessao(controller.signal)
+      .then((dados) => { if (!controller.signal.aborted) setSessao(dados); })
+      .catch(() => { if (!controller.signal.aborted) voltarAoLogin(); });
+    return () => {
+      controller.abort();
+      window.removeEventListener('sessao-encerrada', voltarAoLogin);
+    };
   }, []);
 
+  async function sairDaConta() {
+    setErroAoSair('');
+    try {
+      await sair();
+    } catch (erro) {
+      setErroAoSair(erro.message);
+    }
+  }
+
+  if (sessao === undefined) return <p role="status">Verificando sessão…</p>;
   if (!sessao) return <Login aoEntrar={setSessao} />;
   // A API também recusa ao paciente os dados da plataforma.
-  if (sessao.perfil === 'Paciente') return <AreaPaciente cpf={sessao.usuario} />;
-  return <Plataforma operador={sessao.usuario} />;
+  const alerta = erroAoSair && <p className="mensagem erro" role="alert">{erroAoSair}</p>;
+  if (sessao.perfil === 'Paciente') return <AreaPaciente cpf={sessao.usuario} aoSair={sairDaConta} alerta={alerta} />;
+  return <Plataforma operador={sessao.usuario} aoSair={sairDaConta} alerta={alerta} />;
 }
 
-function Plataforma({ operador }) {
+function Plataforma({ operador, aoSair, alerta }) {
   const [pagina, setPagina] = useState('Início');
   const [filtroAgendas, setFiltroAgendas] = useState(SEM_FILTRO);
   // Muda a cada clique no menu para reabrir a página na sua listagem, fechando cadastros e consultas.
@@ -86,10 +107,11 @@ function Plataforma({ operador }) {
         </nav>
         <div className="operador">
           <span className="operador-nome" title={operador}>{operador}</span>
-          <button className="operador-sair" onClick={() => sair().catch(() => {})}>Sair</button>
+          <button className="operador-sair" onClick={aoSair}>Sair</button>
         </div>
       </aside>
       <main>
+        {alerta}
         {pagina === 'Início' && <Inicio key={aberturaMenu} verDia={(data) => abrirAgendas({ data })} />}
         {pagina === 'Agendas' && <Agendas
           key={`${aberturaMenu}|${filtroAgendas.usuario}|${filtroAgendas.data}`}

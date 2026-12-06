@@ -75,7 +75,7 @@ VITE_TURNSTILE_SITE_KEY=1x00000000000000000000AA
 
 Os dois valores acima já são o padrão caso o arquivo não exista. A chave é a de teste da Cloudflare, que sempre aprova; na hospedagem, use a Site Key do widget real. Ela é pública e pode ir para o navegador; a chave secreta fica só no backend. Se a API estiver em outro endereço, altere a variável. `VITE_API_URL` é incluída no build do navegador; credenciais do banco pertencem exclusivamente ao `.env` do backend.
 
-No `.env` do backend, `CORS_ALLOWED_ORIGINS` deve permitir a origem usada pelo frontend. O exemplo fornecido já permite:
+No `.env` do backend, `CORS_ALLOWED_ORIGINS` deve permitir a origem usada pelo frontend. Por padrão, `CSRF_TRUSTED_ORIGINS` usa a mesma lista. Use o mesmo nome de host nos dois serviços no desenvolvimento (por exemplo, `127.0.0.1` em ambos) para que o navegador envie os cookies entre as portas. O exemplo fornecido já permite:
 
 ```dotenv
 CORS_ALLOWED_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
@@ -201,7 +201,7 @@ O build gera os arquivos em `frontend/dist/`, ignorados pelo Git. Para inspecion
 npm run preview
 ```
 
-O preview usa `http://127.0.0.1:4173/`. Para consumir a API nessa origem, acrescente `http://127.0.0.1:4173` a `CORS_ALLOWED_ORIGINS` do backend e reinicie-o. O preview serve os arquivos compilados; a API Django continua sendo executada separadamente. O endereço da API usado pelo build é definido durante `npm run build`.
+O preview usa `http://127.0.0.1:4173/`. Para consumir a API nessa origem, acrescente `http://127.0.0.1:4173` a `CORS_ALLOWED_ORIGINS` do backend e a `CSRF_TRUSTED_ORIGINS`, se esta estiver definida, e reinicie-o. O preview serve os arquivos compilados; a API Django continua sendo executada separadamente. O endereço da API usado pelo build é definido durante `npm run build`.
 
 ## Implantação
 

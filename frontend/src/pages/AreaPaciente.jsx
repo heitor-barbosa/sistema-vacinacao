@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { requisicao, sair } from '../api.js';
+import { requisicao } from '../api.js';
 import Mensagens from '../components/Mensagens.jsx';
 import { formatarCpf, formatarData } from '../utils.js';
 
 // Única tela do paciente: os próprios agendamentos e as vacinas já tomadas.
-export default function AreaPaciente({ cpf }) {
+export default function AreaPaciente({ cpf, aoSair, alerta }) {
   const [agendas, setAgendas] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
@@ -36,10 +36,11 @@ export default function AreaPaciente({ cpf }) {
         </div>
         <div className="operador">
           <span className="operador-nome">{formatarCpf(cpf)}</span>
-          <button className="operador-sair" onClick={() => sair().catch(() => {})}>Sair</button>
+          <button className="operador-sair" onClick={aoSair}>Sair</button>
         </div>
       </aside>
       <main>
+        {alerta}
         <h1>Minhas vacinas</h1>
         <p className="subtitulo">Seus agendamentos e as vacinas que você já tomou.</p>
         <Mensagens erro={erro} carregando={carregando} tentarNovamente={() => setAtualizacao((valor) => valor + 1)} />

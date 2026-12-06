@@ -1,5 +1,4 @@
 from rest_framework import generics, permissions
-from rest_framework.authentication import TokenAuthentication
 from rest_framework.authtoken.models import Token
 from rest_framework.response import Response
 
@@ -30,5 +29,4 @@ class LoginAPIView(generics.GenericAPIView):
 
 class GestorCreateAPIView(generics.CreateAPIView):
     serializer_class = GestorSerializer
-    authentication_classes = [TokenAuthentication]
     permission_classes = [EhAdministrador]

@@ -1,62 +1,66 @@
 const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000/api').replace(/\/$/, '');
-// Sessão da conta (token, CPF e perfil), guardada no navegador até sair ou o token deixar de valer.
-const CHAVE_SESSAO = 'sigv-sessao';
+const API_NO_MESMO_HOST = new URL(API_URL, window.location.href).hostname === window.location.hostname;
 const PERFIS = ['Paciente', 'Gestor', 'Administrador'];
+let csrfDaApi = '';
 
-function validarSessao(dados) {
-  // O DRF emite tokens hexadecimais de 40 caracteres e o identificador da conta é o CPF.
-  if (typeof dados?.token !== 'string' || !/^[a-f0-9]{40}$/.test(dados.token) ||
-      typeof dados.usuario !== 'string' || !/^\d{11}$/.test(dados.usuario) ||
-      !PERFIS.includes(dados.perfil)) {
+function lerRespostaSessao(resposta) {
+  const { csrf, sessao } = resposta;
+  if (typeof csrf !== 'string' || !/^[a-zA-Z0-9]{64}$/.test(csrf)) {
     throw new Error('O servidor retornou uma sessão inválida.');
   }
-  return { token: dados.token, usuario: dados.usuario, perfil: dados.perfil };
+  csrfDaApi = csrf;
+  if (sessao === null) return null;
+  if (typeof sessao?.usuario !== 'string' || !/^\d{11}$/.test(sessao.usuario) ||
+      !PERFIS.includes(sessao.perfil)) {
+    throw new Error('O servidor retornou uma sessão inválida.');
+  }
+  return { usuario: sessao.usuario, perfil: sessao.perfil };
 }
 
-export function lerSessao() {
-  const texto = localStorage.getItem(CHAVE_SESSAO);
-  if (texto === null) return null;
+export async function lerSessao(signal) {
+  // Limpa a credencial deixada pela versão que guardava o token no navegador.
   try {
-    return validarSessao(JSON.parse(texto));
+    localStorage.removeItem('sigv-sessao');
   } catch {
-    localStorage.removeItem(CHAVE_SESSAO);
-    return null;
+    // A sessão por cookie também funciona com o armazenamento local bloqueado.
   }
+  return lerRespostaSessao(await requisicao('/sessao/', { signal }));
 }
 
 function encerrarSessao() {
-  localStorage.removeItem(CHAVE_SESSAO);
-  // Avisa o App para voltar à tela de login.
   window.dispatchEvent(new Event('sessao-encerrada'));
 }
 
 export async function entrar(usuario, senha, captcha) {
+  await lerSessao();
   const dados = { username: usuario, password: senha, captcha };
-  const resposta = await requisicao('/login/', { method: 'POST', dados });
-  const sessao = validarSessao(resposta);
-  localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao));
+  const sessao = lerRespostaSessao(await requisicao('/sessao/', { method: 'POST', dados }));
+  if (!sessao) throw new Error('O servidor retornou uma sessão inválida.');
   return sessao;
 }
 
 export async function sair() {
-  try {
-    await requisicao('/logout/', { method: 'POST' });
-  } finally {
-    encerrarSessao();
-  }
+  await requisicao('/logout/', { method: 'POST' });
+  encerrarSessao();
 }
 
 export async function requisicao(caminho, { method = 'GET', dados, signal } = {}) {
   const headers = { Accept: 'application/json' };
   if (dados !== undefined) headers['Content-Type'] = 'application/json';
-  const sessao = lerSessao();
-  if (sessao) headers.Authorization = `Token ${sessao.token}`;
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+    // No mesmo host, o cookie CSRF reflete inclusive a rotação feita por outra aba.
+    const csrfDoCookie = API_NO_MESMO_HOST &&
+      document.cookie.match(/(?:^|;\s*)csrftoken=([a-zA-Z0-9]{32})(?:;|$)/)?.[1];
+    const csrf = csrfDoCookie || csrfDaApi;
+    if (csrf) headers['X-CSRFToken'] = csrf;
+  }
 
   let resposta;
   try {
     resposta = await fetch(`${API_URL}${caminho}`, {
       method,
       headers,
+      credentials: 'include',
       body: dados === undefined ? undefined : JSON.stringify(dados),
       signal,
     });
@@ -65,7 +69,7 @@ export async function requisicao(caminho, { method = 'GET', dados, signal } = {}
     throw new Error('Não foi possível conectar ao servidor. Verifique a conexão e tente novamente.');
   }
 
-  // Token ausente ou inválido: a API recusa tudo e o operador precisa entrar de novo.
+  // A API recusou a credencial; o operador precisa entrar de novo.
   if (resposta.status === 401) {
     encerrarSessao();
     throw new Error('Sua sessão expirou. Entre novamente.');

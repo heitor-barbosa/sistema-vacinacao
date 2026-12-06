@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from django.test import SimpleTestCase, override_settings
 from rest_framework.authtoken.models import Token
-from rest_framework.test import APITestCase
+from rest_framework.test import APIClient, APITestCase
 
 from contas.models import Conta
 from usuarios.models import Usuario
@@ -79,6 +79,53 @@ class LoginAPITests(APITestCase):
 
     def test_logout_exige_login(self):
         self.assertEqual(self.client.post("/api/logout/").status_code, 401)
+
+
+@override_settings(
+    SESSION_COOKIE_SECURE=True, CSRF_COOKIE_SECURE=True,
+    CSRF_TRUSTED_ORIGINS=["https://sigv-vacinacao.duckdns.org"],
+)
+class SessaoAPITests(APITestCase):
+    def setUp(self):
+        self.client = APIClient(enforce_csrf_checks=True)
+        Conta.objects.create_user(CPF_OPERADOR, "Operador", "senha-segura", Conta.Perfil.GESTOR)
+        self.dados = {"username": CPF_OPERADOR, "password": "senha-segura", "captcha": "token-do-widget"}
+        self.origem = {"HTTP_ORIGIN": "https://sigv-vacinacao.duckdns.org"}
+
+    @patch("config.views.captcha_valido", return_value=True)
+    def test_cookie_autentica_e_recarrega_a_sessao_com_protecao_csrf(self, _captcha):
+        inicial = self.client.get("/api/sessao/")
+        self.assertIsNone(inicial.data["sessao"])
+        self.assertEqual(self.client.post("/api/sessao/", self.dados, format="json", **self.origem).status_code, 403)
+
+        login = self.client.post(
+            "/api/sessao/", self.dados, format="json", HTTP_X_CSRFTOKEN=inicial.data["csrf"], **self.origem,
+        )
+        self.assertEqual(login.status_code, 200)
+        self.assertEqual(login.data["sessao"], {"usuario": CPF_OPERADOR, "perfil": "Gestor"})
+        self.assertEqual(set(login.data), {"sessao", "csrf"})
+        self.assertIn("no-store", login["Cache-Control"])
+        cookie = login.cookies["sigv_sessao"]
+        self.assertTrue(cookie["httponly"])
+        self.assertTrue(cookie["secure"])
+        self.assertEqual(cookie["samesite"], "Lax")
+        self.assertEqual(cookie["path"], "/api/")
+        self.assertNotEqual(inicial.cookies["csrftoken"].value, login.cookies["csrftoken"].value)
+
+        self.assertEqual(self.client.get("/api/sessao/").data["sessao"], login.data["sessao"])
+        self.assertEqual(self.client.get("/api/usuarios/").status_code, 200)
+        self.assertEqual(self.client.post("/api/logout/", **self.origem).status_code, 403)
+        self.assertEqual(self.client.post(
+            "/api/logout/", HTTP_ORIGIN="https://outro.example", HTTP_X_CSRFTOKEN=login.data["csrf"],
+        ).status_code, 403)
+        self.assertTrue(Token.objects.exists())
+
+        logout = self.client.post("/api/logout/", HTTP_X_CSRFTOKEN=login.data["csrf"], **self.origem)
+        self.assertEqual(logout.status_code, 204)
+        self.assertEqual(logout.cookies["sigv_sessao"]["max-age"], 0)
+        self.assertFalse(Token.objects.exists())
+        self.assertIsNone(self.client.get("/api/sessao/").data["sessao"])
+        self.assertEqual(self.client.get("/api/usuarios/").status_code, 401)
 
 
 class MetricasTests(APITestCase):
