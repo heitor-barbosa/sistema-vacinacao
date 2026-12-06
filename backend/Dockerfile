@@ -9,7 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY requirements.txt .
-RUN pip install --only-binary :all: --no-deps -r requirements.txt && pip check
+RUN pip install --require-hashes --only-binary :all: --no-deps -r requirements.txt && pip check
 
 COPY manage.py ./
 COPY bot/ bot/

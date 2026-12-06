@@ -20,7 +20,7 @@ Cada endpoint é declarado com `path()` nos arquivos `usuarios/urls.py`, `vacina
 - PostgreSQL 14 ou superior instalado e acessível.
 - Banco e usuário PostgreSQL criados manualmente pelo responsável pelo projeto.
 
-As versões exatas das dependências estão em `backend/requirements.txt`.
+As versões exatas e os hashes SHA-256 dos arquivos publicados no PyPI estão em `backend/requirements.txt`. Ao atualizar uma dependência, atualize também os hashes dos arquivos da nova versão. O Docker baixa apenas wheels e exige a verificação por hash.
 
 ## Instalação
 
