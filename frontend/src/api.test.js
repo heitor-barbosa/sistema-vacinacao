@@ -1,7 +1,13 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { entrar, lerSessao, requisicao, sair } from './api.js';
 
-const sessaoValida = { token: 'ab'.repeat(20), usuario: '52998224725', perfil: 'Gestor' };
+const sessaoValida = { usuario: '52998224725', perfil: 'Gestor' };
+const csrfInicial = 'a'.repeat(64);
+const csrfAposLogin = 'b'.repeat(64);
+
+function respostaSessao(sessao, csrf = csrfInicial) {
+  return new Response(JSON.stringify({ sessao, csrf }));
+}
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -35,63 +41,66 @@ it('diferencia uma falha de conexão de uma requisição cancelada', async () =>
   await expect(requisicao('/agendas/')).rejects.toHaveProperty('name', 'AbortError');
 });
 
-it('guarda a sessão no login e envia o token nas requisições seguintes', async () => {
+it('entra usando CSRF e restaura a sessão consultando o servidor', async () => {
+  localStorage.setItem('sigv-sessao', 'credencial-antiga');
   const fetchMock = vi.fn()
-    .mockResolvedValueOnce(new Response(JSON.stringify({ ...sessaoValida, extra: 'descartado' }), { status: 200 }))
-    .mockResolvedValueOnce(new Response('[]', { status: 200 }));
+    .mockResolvedValueOnce(respostaSessao(null))
+    .mockResolvedValueOnce(respostaSessao({ ...sessaoValida, extra: 'descartado' }, csrfAposLogin))
+    .mockResolvedValueOnce(new Response('[]', { status: 200 }))
+    .mockResolvedValueOnce(respostaSessao(sessaoValida, csrfAposLogin));
   vi.stubGlobal('fetch', fetchMock);
 
-  await entrar('operador', 'senha', 'token-do-widget');
-  expect(lerSessao()).toEqual(sessaoValida);
-  expect(fetchMock.mock.calls[0][1].headers.Authorization).toBeUndefined();
-  expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ username: 'operador', password: 'senha', captcha: 'token-do-widget' });
+  expect(await entrar('operador', 'senha', 'token-do-widget')).toEqual(sessaoValida);
+  expect(fetchMock.mock.calls[1][0]).toMatch(/\/sessao\/$/);
+  expect(fetchMock.mock.calls[1][1]).toMatchObject({
+    credentials: 'include',
+    headers: { 'X-CSRFToken': csrfInicial },
+  });
+  expect(JSON.parse(fetchMock.mock.calls[1][1].body)).toEqual({ username: 'operador', password: 'senha', captcha: 'token-do-widget' });
+  expect(localStorage.getItem('sigv-sessao')).toBeNull();
 
-  await requisicao('/agendas/');
-  expect(fetchMock.mock.calls[1][1].headers.Authorization).toBe(`Token ${sessaoValida.token}`);
+  await requisicao('/agendas/', { method: 'POST', dados: {} });
+  expect(fetchMock.mock.calls[2][1].headers).toEqual({
+    Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRFToken': csrfAposLogin,
+  });
+  expect(await lerSessao()).toEqual(sessaoValida);
 });
 
 it('mostra o erro de credenciais sem o nome interno do campo', async () => {
   const erro = { non_field_errors: ['Impossível fazer login com as credenciais fornecidas.'] };
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(erro), { status: 400 })));
+  vi.stubGlobal('fetch', vi.fn()
+    .mockResolvedValueOnce(respostaSessao(null))
+    .mockResolvedValueOnce(new Response(JSON.stringify(erro), { status: 400 })));
   await expect(entrar('operador', 'errada', 'token-do-widget')).rejects.toThrow(/^Impossível fazer login com as credenciais fornecidas\.$/);
-  expect(lerSessao()).toBeNull();
 });
 
-it('encerra a sessão e avisa o App quando a API recusa o token', async () => {
-  localStorage.setItem('sigv-sessao', JSON.stringify(sessaoValida));
-  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'Token inválido.' }), { status: 401 })));
+it('avisa o App quando a API recusa a sessão', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: 'Sessão inválida.' }), { status: 401 })));
   const aviso = vi.fn();
   window.addEventListener('sessao-encerrada', aviso);
 
   await expect(requisicao('/agendas/')).rejects.toThrow('Sua sessão expirou. Entre novamente.');
-  expect(lerSessao()).toBeNull();
   expect(aviso).toHaveBeenCalledTimes(1);
   window.removeEventListener('sessao-encerrada', aviso);
 });
 
-it('sair apaga o token no servidor e no navegador', async () => {
-  localStorage.setItem('sigv-sessao', JSON.stringify(sessaoValida));
-  const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }));
+it('encerra a sessão pelo servidor com CSRF', async () => {
+  const fetchMock = vi.fn()
+    .mockResolvedValueOnce(respostaSessao(sessaoValida))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
   vi.stubGlobal('fetch', fetchMock);
-
+  await lerSessao();
   await sair();
-  expect(fetchMock.mock.calls[0][0]).toMatch(/\/logout\/$/);
-  expect(fetchMock.mock.calls[0][1].method).toBe('POST');
-  expect(lerSessao()).toBeNull();
+
+  expect(fetchMock.mock.calls[1][0]).toMatch(/\/logout\/$/);
+  expect(fetchMock.mock.calls[1][1]).toMatchObject({
+    method: 'POST', credentials: 'include', headers: { 'X-CSRFToken': csrfInicial },
+  });
 });
 
-it('recusa campos inválidos antes de gravar uma sessão', async () => {
-  for (const dados of [{ ...sessaoValida, token: 'inválido' }, { ...sessaoValida, usuario: {} }, { ...sessaoValida, perfil: undefined }]) {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify(dados))));
-    await expect(entrar('operador', 'senha', 'captcha')).rejects.toThrow('sessão inválida');
-    expect(localStorage.getItem('sigv-sessao')).toBeNull();
-  }
-});
-
-it('descarta sessões inválidas já armazenadas', () => {
-  for (const texto of ['{', 'null', '{"token":"curto"}']) {
-    localStorage.setItem('sigv-sessao', texto);
-    expect(lerSessao()).toBeNull();
-    expect(localStorage.getItem('sigv-sessao')).toBeNull();
+it('recusa dados de sessão inválidos do servidor', async () => {
+  for (const dados of [{ ...sessaoValida, usuario: {} }, { ...sessaoValida, perfil: undefined }]) {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respostaSessao(dados)));
+    await expect(lerSessao()).rejects.toThrow('sessão inválida');
   }
 });

@@ -8,7 +8,7 @@ import { dataHoje, diasDoCalendario, formatarData } from './utils.js';
 // O operador já está logado; a tela de login é testada em Login.test.jsx.
 vi.mock('./api.js', () => ({
   requisicao: vi.fn(),
-  lerSessao: () => ({ token: 'token-de-teste', usuario: 'operador' }),
+  lerSessao: async () => ({ usuario: 'operador', perfil: 'Gestor' }),
   sair: vi.fn(),
 }));
 
@@ -90,6 +90,11 @@ beforeEach(() => {
   requisicao.mockImplementation(apiSimulada);
 });
 
+async function renderizarPlataforma() {
+  render(<App />);
+  await screen.findByRole('navigation');
+}
+
 async function abrirPagina(user, nome) {
   await user.click(within(screen.getByRole('navigation')).getByRole('button', { name: nome, exact: true }));
   await screen.findByRole('table');
@@ -118,7 +123,7 @@ async function preencherPaciente(user, nome, cpf = '111.444.777-35') {
 describe('telas essenciais', () => {
   it('cadastra alergia e exige confirmação antes de excluir', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    await renderizarPlataforma();
     await abrirPagina(user, 'Alergias');
     await user.click(screen.getByRole('button', { name: 'Nova alergia' }));
     await user.type(screen.getByRole('textbox', { name: 'Nome' }), 'Poeira');
@@ -135,7 +140,7 @@ describe('telas essenciais', () => {
 
   it('cadastra vacina de dose única e vacina com intervalo obrigatório', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    await renderizarPlataforma();
     await abrirPagina(user, 'Vacinas');
     await user.click(screen.getByRole('button', { name: 'Nova vacina', exact: true }));
     await user.type(screen.getByLabelText('Título'), 'Dose única');
@@ -165,7 +170,7 @@ describe('telas essenciais', () => {
       { id: 1, vacina: 2, vacina_titulo: 'Vacina anual', numero: 'A01', fabricante: 'Fabricante B', validade: '2026-01-10', quantidade: 5, situacao_validade: 'Vencido' },
       { id: 2, vacina: 2, vacina_titulo: 'Vacina anual', numero: 'A02', fabricante: 'Fabricante B', validade: '2026-12-20', quantidade: 30, situacao_validade: 'Vence em breve' },
     ];
-    render(<App />);
+    await renderizarPlataforma();
     await abrirEstoque(user);
     const anual = screen.getByRole('button', { name: /^Vacina anual/ });
     expect(anual.textContent).toContain('30doses disponíveis');
@@ -196,7 +201,7 @@ describe('telas essenciais', () => {
 
   it('cadastra lote em uma tela própria e volta para a vacina do lote', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    await renderizarPlataforma();
     await abrirEstoque(user);
     await user.click(screen.getByRole('button', { name: 'Novo lote' }));
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Novo lote');
@@ -232,7 +237,7 @@ describe('telas essenciais', () => {
     }];
     const base = { usuario: 1, usuario_nome: 'Maria', vacina: 1, vacina_titulo: 'Vacina mensal', hora: '09:30:00', situacao: 'Agendado', data_situacao: null };
     agendas = [{ ...base, id: 1, data: '2027-01-10', dose: 1 }, { ...base, id: 2, data: '2027-02-10', dose: 2 }];
-    render(<App />);
+    await renderizarPlataforma();
     await abrirEstoque(user);
     const cartao = screen.getByRole('button', { name: /^Vacina mensal/ });
     expect(cartao.textContent).toContain('0doses disponíveis');
@@ -259,7 +264,7 @@ describe('telas essenciais', () => {
       }
       return apiSimulada(caminho, opcoes);
     });
-    render(<App />);
+    await renderizarPlataforma();
     await abrirEstoque(user);
     await user.click(screen.getByRole('button', { name: /^Vacina mensal/ }));
     await user.click(screen.getByRole('button', { name: 'Excluir' }));
@@ -271,7 +276,7 @@ describe('telas essenciais', () => {
 
   it('cadastra pacientes com zero ou várias alergias e consulta seus dados', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    await renderizarPlataforma();
     await abrirPagina(user, 'Pacientes');
     let formulario = await preencherPaciente(user, 'Sem alergias');
     await user.click(formulario.getByRole('button', { name: 'Salvar paciente' }));
@@ -296,7 +301,7 @@ describe('telas essenciais', () => {
 
   it('abre as agendas do paciente sem restringir ao dia corrente', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    await renderizarPlataforma();
     await abrirPagina(user, 'Pacientes');
     await user.click(screen.getByRole('button', { name: 'Ver agendamentos' }));
     await screen.findByRole('table');
@@ -314,7 +319,7 @@ describe('telas essenciais', () => {
       { ...base, id: 2, vacina: 2, vacina_titulo: 'Vacina anual', data: '2020-03-20', data_situacao: '2020-03-20' },
       { ...base, id: 3, vacina: 3, vacina_titulo: 'Vacina de reforço', data: '2020-05-02', data_situacao: '2020-05-02' },
     ];
-    render(<App />);
+    await renderizarPlataforma();
     await abrirPagina(user, 'Pacientes');
     await user.click(screen.getByRole('button', { name: 'Ver agendamentos' }));
     const ondas = await screen.findByRole('region', { name: 'Doses aplicadas por vacina' });
@@ -352,7 +357,7 @@ describe('telas essenciais', () => {
       { ...anual, id: 4, dose: 1, data: '2020-01-20', situacao: 'Cancelado', data_situacao: '2020-01-18' },
       { ...anual, id: 5, dose: 2, data: '2099-01-20', situacao: 'Agendado', data_situacao: null },
     ];
-    render(<App />);
+    await renderizarPlataforma();
     await abrirPagina(user, 'Pacientes');
     await user.click(screen.getByRole('button', { name: 'Ver agendamentos' }));
     const analise = await screen.findByRole('region', { name: 'Análise do paciente' });
@@ -390,7 +395,7 @@ describe('telas essenciais', () => {
 
   it('cria as doses, aplica baixa, filtra e exclui somente a agenda escolhida', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    await renderizarPlataforma();
     await abrirPagina(user, 'Agendas');
     expect(requisicao).toHaveBeenCalledWith(`/agendas/?data=${dataHoje()}`, expect.any(Object));
     await user.click(screen.getByRole('button', { name: 'Novo agendamento', exact: true }));
@@ -443,7 +448,7 @@ describe('telas essenciais', () => {
       if (caminho === '/agendas/' && opcoes.method === 'POST') return Promise.reject(new Error(indisponivel));
       return apiSimulada(caminho, opcoes);
     });
-    render(<App />);
+    await renderizarPlataforma();
     await abrirPagina(user, 'Agendas');
     await user.click(screen.getByRole('button', { name: 'Novo agendamento', exact: true }));
     const formulario = within(screen.getByRole('region', { name: 'Cadastro de agendamento' }));
@@ -461,7 +466,7 @@ describe('telas essenciais', () => {
 
   it('abre cadastros e consultas em telas próprias, separadas da listagem', async () => {
     const user = userEvent.setup();
-    render(<App />);
+    await renderizarPlataforma();
     const cadastros = [
       ['Alergias', 'Nova alergia', '‹ Voltar para alergias'],
       ['Vacinas', 'Nova vacina', '‹ Voltar para vacinas'],
@@ -498,7 +503,7 @@ describe('telas essenciais', () => {
       if (opcoes.method === 'DELETE') return Promise.reject(new Error('Não foi possível excluir.'));
       return apiSimulada(caminho, opcoes);
     });
-    render(<App />);
+    await renderizarPlataforma();
     await abrirPagina(user, 'Alergias');
     const linha = screen.getByRole('row', { name: /Ovo/ });
     await user.click(within(linha).getByRole('button', { name: 'Excluir' }));
@@ -511,7 +516,7 @@ describe('telas essenciais', () => {
   it('mostra falha de conexão e permite tentar novamente', async () => {
     const user = userEvent.setup();
     requisicao.mockRejectedValue(new Error('Servidor indisponível.'));
-    render(<App />);
+    await renderizarPlataforma();
     expect((await screen.findByRole('alert')).textContent).toContain('Servidor indisponível.');
     requisicao.mockImplementation(apiSimulada);
     await user.click(screen.getByRole('button', { name: 'Tentar novamente' }));
@@ -531,7 +536,7 @@ describe('telas essenciais', () => {
       { ...base, id: 1, hora: '09:30:00', situacao: 'Agendado', data_situacao: null, observacoes: 'Trazer cartão' },
       { ...base, id: 2, hora: '21:00:00', situacao: 'Realizado', data_situacao: hoje },
     ];
-    render(<App />);
+    await renderizarPlataforma();
     const calendario = await screen.findByRole('region', { name: 'Calendário de agendamentos' });
     // A altura de cada semana depende do número de semanas do mês, informado ao CSS.
     const [ano, mes] = hoje.split('-').map(Number);
@@ -592,7 +597,7 @@ describe('telas essenciais', () => {
   it('marca os dias passados, que continuam acessíveis, e volta ao mês pela logo', async () => {
     const user = userEvent.setup();
     const dia = Number(dataHoje().split('-')[2]);
-    render(<App />);
+    await renderizarPlataforma();
     const calendario = await screen.findByRole('region', { name: 'Calendário de agendamentos' });
     const celulaDeHoje = within(calendario).getByRole('button', { name: new RegExp(`^${dia} de `) });
     expect(celulaDeHoje.className).not.toContain('passado');
@@ -617,7 +622,7 @@ describe('telas essenciais', () => {
       id: 1, usuario: 1, usuario_nome: 'Maria', vacina: 1, vacina_titulo: 'Vacina mensal',
       data: hoje, hora: '10:15:00', dose: 1, situacao: 'Agendado', data_situacao: null, observacoes: '',
     }];
-    render(<App />);
+    await renderizarPlataforma();
     const calendario = await screen.findByRole('region', { name: 'Calendário de agendamentos' });
     const visualizacao = screen.getByRole('combobox', { name: 'Visualização' });
 

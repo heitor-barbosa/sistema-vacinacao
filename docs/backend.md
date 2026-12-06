@@ -108,14 +108,16 @@ Decisão do responsável em 02/12/2026, fora do enunciado original (issue #39). 
 
 Por decisão do responsável em 03/12/2026, o **paciente** também pode entrar, com a conta criada pelo bot do Telegram. Ele vê somente os próprios agendamentos e as vacinas que já tomou, em `/api/agendas/minhas/`. Nos demais endpoints da plataforma, a resposta é 403.
 
-As contas ficam na tabela `contas`, e o login usa o CPF no campo `username`. O acesso usa os tokens do DRF (`rest_framework.authtoken`). Os endpoints da plataforma exigem o cabeçalho `Authorization: Token {token}`; sem ele, ou com um token apagado, a resposta é 401.
+As contas ficam na tabela `contas`, e o login usa o CPF no campo `username`. A interface web recebe o token do DRF em um cookie `HttpOnly`. Nas requisições que alteram dados, ela também envia o cabeçalho `X-CSRFToken`. Clientes da API podem continuar enviando `Authorization: Token {token}`. Endpoints protegidos retornam 401 sem credencial válida.
 
 | Método | Endpoint | Operação |
 | --- | --- | --- |
 | POST | `/api/login/` | Recebe `username`, `password` e `captcha` (token do widget "sou humano") e devolve `{"token": "...", "usuario": "...", "perfil": "..."}`. Verificação humana ou credenciais inválidas retornam 400. |
-| POST | `/api/logout/` | Apaga o token da conta e retorna 204. A sessão deixa de valer em qualquer navegador. |
+| GET | `/api/sessao/` | Devolve `sessao` (CPF e perfil, ou `null`) e `csrf`. A interface consulta esse endpoint quando abre ou recarrega. |
+| POST | `/api/sessao/` | Recebe os dados do login web com `X-CSRFToken`, envia o cookie de sessão e devolve os dados da conta e o novo CSRF. |
+| POST | `/api/logout/` | Apaga o token da conta, limpa o cookie da interface e retorna 204. A sessão deixa de valer em qualquer navegador. |
 
-O token não expira sozinho; ele vale até o operador sair. As views ficam em `config/views.py` e os testes em `config/tests.py`.
+O cookie da interface vence em duas semanas. O token emitido pela API vale até ser revogado no logout. Na atualização da interface que remove o token do armazenamento local, as sessões web antigas precisam entrar novamente. As views ficam em `config/views.py` e os testes em `config/tests.py`.
 
 ### Verificação "sou humano" (Cloudflare Turnstile)
 

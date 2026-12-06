@@ -12,22 +12,23 @@ vi.mock('./components/VerificacaoHumana.jsx', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
-  lerSessao.mockReturnValue(null);
+  lerSessao.mockResolvedValue(null);
   requisicao.mockResolvedValue([]);
 });
 
-it('sem sessão mostra somente a tela de login, sem dados da plataforma', () => {
+it('sem sessão mostra somente a tela de login, sem dados da plataforma', async () => {
   render(<App />);
-  expect(screen.getByRole('button', { name: 'Entrar' })).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'Entrar' })).toBeTruthy();
   expect(screen.queryByRole('navigation', { name: 'Menu principal' })).toBeNull();
   expect(requisicao).not.toHaveBeenCalled();
 });
 
 it('entra com usuário e senha e mostra o operador no menu', async () => {
   const user = userEvent.setup();
-  entrar.mockResolvedValue({ token: 'abc', usuario: 'operador' });
+  entrar.mockResolvedValue({ usuario: 'operador' });
   render(<App />);
 
+  await screen.findByLabelText('Usuário');
   await user.tab();
   expect(document.activeElement).toBe(screen.getByLabelText('Usuário'));
   await user.keyboard('operador');
@@ -44,7 +45,7 @@ it('entra com usuário e senha e mostra o operador no menu', async () => {
 });
 
 it('mostra ao paciente somente os próprios agendamentos e as vacinas tomadas', async () => {
-  lerSessao.mockReturnValue({ token: 'abc', usuario: '52998224725', perfil: 'Paciente' });
+  lerSessao.mockResolvedValue({ usuario: '52998224725', perfil: 'Paciente' });
   requisicao.mockResolvedValue([
     { id: 1, vacina_titulo: 'Hepatite B', data: '2026-12-20', hora: '09:00:00', dose: 2, situacao: 'Agendado', data_situacao: null },
     { id: 2, vacina_titulo: 'Gripe', data: '2026-11-10', hora: '10:00:00', dose: 1, situacao: 'Realizado', data_situacao: '2026-11-11' },
@@ -66,7 +67,7 @@ it('mostra o erro do login e continua na tela de entrada', async () => {
   entrar.mockRejectedValue(new Error('Impossível fazer login com as credenciais fornecidas.'));
   render(<App />);
 
-  await user.type(screen.getByLabelText('Usuário'), 'operador');
+  await user.type(await screen.findByLabelText('Usuário'), 'operador');
   await user.type(screen.getByLabelText('Senha'), 'errada');
   await user.click(screen.getByRole('button', { name: 'Sou humano' }));
   await user.click(screen.getByRole('button', { name: 'Entrar' }));
@@ -81,7 +82,7 @@ it('só permite entrar depois da verificação "sou humano"', async () => {
   const user = userEvent.setup();
   render(<App />);
 
-  expect(screen.getByRole('button', { name: 'Entrar' }).disabled).toBe(true);
+  expect((await screen.findByRole('button', { name: 'Entrar' })).disabled).toBe(true);
   await user.click(screen.getByRole('button', { name: 'Sou humano' }));
   expect(screen.getByRole('button', { name: 'Entrar' }).disabled).toBe(false);
 });
